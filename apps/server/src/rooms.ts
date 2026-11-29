@@ -274,20 +274,32 @@ export class RoomManager {
   }
   passTurn(socketId: string) {
     const {room, player, game} = this.battleMember(socketId);
-    try { game.pass(player.id, player.nickname); } catch (e) { if (e instanceof BattleError) throw new RoomError(e.message); throw e; }
+    try { game.finishTurn(player.id, player.nickname); } catch (e) { if (e instanceof BattleError) throw new RoomError(e.message); throw e; }
     this.touch(room);
     return room.code;
   }
 
-  castSpell(socketId:string,spellId:unknown,targetId?:unknown,free=false){
+  escape(socketId:string){
     const {room,player,game}=this.battleMember(socketId);
-    try {game.castSpell(player.id,spellId,targetId,free);} catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
+    try {game.escape(player.id,player.nickname);} catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
+    this.touch(room);return room.code;
+  }
+
+  castSpell(socketId:string,spellId:unknown,targetId?:unknown,free=false,cleanseSelections?:unknown){
+    const {room,player,game}=this.battleMember(socketId);
+    try {game.castSpell(player.id,spellId,targetId,free,cleanseSelections);} catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
     this.touch(room);return room.code;
   }
 
   rollCamp(socketId:string){
     const {room,player,game}=this.battleMember(socketId);
     try {game.rollCamp(player.id);}catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
+    this.touch(room);return room.code;
+  }
+  finishCamp(socketId:string){
+    const {room,player,game}=this.battleMember(socketId);
+    this.requireHost(room,player);
+    try {game.finishCamp();}catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
     this.touch(room);return room.code;
   }
   claimReward(socketId:string,choice:unknown,faceIndex?:unknown){

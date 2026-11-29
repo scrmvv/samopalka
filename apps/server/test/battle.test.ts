@@ -177,12 +177,15 @@ test('после шестого этажа игра заканчивается �
   assert.equal(session.snapshot().result?.winnerIds.length,2);
 });
 
-test('победа последнего выжившего определяется сервером',()=>{
+test('последний выживший продолжает бой и сам выбирает побег; сервер проверяет условия',()=>{
   const {session,act,entity}=make();
-  const state=(session as unknown as {combatants:Map<string,{hp:number}>}).combatants;
-  state.get('b')!.hp=1;
+  const state=(session as unknown as {combatants:Map<string,{hp:number;maxHp:number}>}).combatants;
+  state.get('a')!.hp=state.get('a')!.maxHp=100;state.get('b')!.hp=1;
+  assert.throws(()=>session.escape('a','a'),/последний/);
   act('a','b');
   assert.equal(entity('b')?.alive,false);
+  assert.equal(session.snapshot().phase,'roll');assert.equal(session.snapshot().result,null);assert.equal(session.snapshot().canEscape,true);
+  session.escape('a','a');
   assert.equal(session.snapshot().phase,'finished');
   assert.deepEqual(session.snapshot().result,{reason:'last_survivor',winnerIds:['a']});
 });
@@ -243,9 +246,10 @@ test('только хост может запустить следующий э�
   manager.setReady('h',true);manager.setReady('g',true);manager.start('h');
   assert.throws(()=>manager.nextFloor('h'),/Следующий этаж/);
   // Controlled clear to test host authorization independently of combat randomness.
-  const state=(manager as unknown as {rooms:Map<string,{game:{combatants:Map<string,{kind:string;alive:boolean;hp:number}>}}>}).rooms.get(code)!.game.combatants;
+  const g=(manager as unknown as {rooms:Map<string,{game:BattleSession}>}).rooms.get(code)!.game;
+  const state=(g as unknown as {combatants:Map<string,{kind:string;alive:boolean;hp:number}>}).combatants;
   for(const c of state.values())if(c.kind!=='hero'){c.alive=false;c.hp=0;}
-  manager.passTurn('h');
+  const active=g.activePlayer()!;g.debugSetFace({playerId:active,index:0,word:'empty',value:0});g.debugSetRoll({first:1,second:1});manager.selectDice('h',0);
   assert.equal(manager.snapshot(code)?.game?.phase,'rest');
   assert.throws(()=>manager.nextFloor('g'),/хосту/);
   manager.rollCamp('h');manager.rollCamp('g');

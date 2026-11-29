@@ -30,8 +30,8 @@ export const ARTIFACT_SPELLS:SpellDefinition[]=[
   {"id":"spell-spellcard-056","artifactId":"spellcard-056","title":"✧ Удар, Все, 1","description":"1 мана: Удар, Все, 1","cost":1,"target":"none","parts":[{"word":"strike","amount":1,"group":"allEntities"}]} as SpellDefinition,
   {"id":"spell-spellcard-094","artifactId":"spellcard-094","title":"✧ Щит, Усиление, 1","description":"1 мана: Щит, Усиление, 1; один раз за ход","cost":1,"target":"one","parts":[{"word":"shield","amount":1,"group":"selected"},{"word":"strengthen","amount":1,"group":"selected"}],"once":true} as SpellDefinition,
   {"id":"spell-spellcard-095","artifactId":"spellcard-095","title":"✧ Щит, Очищение, 2","description":"2 маны: Щит, Очищение, 2","cost":2,"target":"one","parts":[{"word":"shield","amount":2,"group":"selected"},{"word":"cleanse","amount":2,"group":"selected"}]} as SpellDefinition,
-  {"id":"spell-spellcard-109","artifactId":"spellcard-109","title":"✧ Лечение, 1 или Удар, 1","description":"1 мана: Лечение, 1 или Удар, 1","cost":1,"target":"one","parts":[{"word":"heal","amount":1,"group":"selected"}]} as SpellDefinition,
-  {"id":"spell-spellcard-109-strike","artifactId":"spellcard-109","title":"✧ Удар 1","description":"1 мана: Лечение, 1 или Удар, 1","cost":1,"target":"one","parts":[{"word":"strike","amount":1,"group":"selected"}]} as SpellDefinition,
+  {"id":"spell-spellcard-109","artifactId":"spellcard-109","title":"✧ Лечение, 1","description":"1 мана: Лечение, 1 или Удар, 1","cost":1,"target":"one","parts":[{"word":"heal","amount":1,"group":"selected"}]} as SpellDefinition,
+  {"id":"spell-spellcard-109-strike","artifactId":"spellcard-109","title":"✧ Удар, 1","description":"1 мана: Лечение, 1 или Удар, 1","cost":1,"target":"one","parts":[{"word":"strike","amount":1,"group":"selected"}]} as SpellDefinition,
   {"id":"spell-spellcard-110","artifactId":"spellcard-110","title":"✧ Лечение, Все герои, 1","description":"2 маны: Лечение, Все герои, 1","cost":2,"target":"none","parts":[{"word":"heal","amount":1,"group":"allHeroes"}]} as SpellDefinition,
   {"id":"spell-spellcard-111","artifactId":"spellcard-111","title":"✧ Лечение, Очищение, 2","description":"2 маны: Лечение, Очищение, 2","cost":2,"target":"one","parts":[{"word":"heal","amount":2,"group":"selected"},{"word":"cleanse","amount":2,"group":"selected"}]} as SpellDefinition,
   {"id":"spell-spellcard-112","artifactId":"spellcard-112","title":"✧ Лечение, Жир, 4","description":"3 маны: Лечение, Жир, 4","cost":3,"target":"one","parts":[{"word":"heal","amount":4,"group":"selected"},{"word":"maxhp","amount":4,"group":"selected"}]} as SpellDefinition,
@@ -68,8 +68,8 @@ export const ARTIFACT_SPELLS:SpellDefinition[]=[
   {"id":"spell-spellcard-322","artifactId":"spellcard-322","title":"✧ Лечение, Разброс, Регенерация, 1","description":"4 маны: Лечение, Разброс, Регенерация, 1","cost":4,"target":"one","parts":[{"word":"heal","amount":1,"group":"selected"},{"word":"regeneration","amount":1,"group":"selected"}],"scatter":true} as SpellDefinition,
   {"id":"spell-spellcard-323","artifactId":"spellcard-323","title":"✧ Уворот, Все герои","description":"5 маны: Уворот, Все герои","cost":5,"target":"none","parts":[{"word":"dodge","amount":1,"group":"allHeroes"}],"note":"В таблице не указано число уворотов; временно используется 1."} as SpellDefinition,
   {"id":"spell-spellcard-324","artifactId":"spellcard-324","title":"✧ Воскрешение, 1","description":"6 маны: Воскрешение, 1","cost":6,"target":"deadHero","parts":[{"word":"revive","amount":1,"group":"selected"}]} as SpellDefinition,
-  {"id":"spell-spellcard-335","artifactId":"spellcard-335","title":"✧ Удар, 3 или Щит, 3","description":"2 маны: Удар, 3 или Щит, 3","cost":2,"target":"one","parts":[{"word":"strike","amount":3,"group":"selected"}]} as SpellDefinition,
-  {"id":"spell-spellcard-335-shield","artifactId":"spellcard-335","title":"✧ Щит 3","description":"2 маны: Удар, 3 или Щит, 3","cost":2,"target":"one","parts":[{"word":"shield","amount":3,"group":"selected"}]} as SpellDefinition,
+  {"id":"spell-spellcard-335","artifactId":"spellcard-335","title":"✧ Удар, 3","description":"2 маны: Удар, 3 или Щит, 3","cost":2,"target":"one","parts":[{"word":"strike","amount":3,"group":"selected"}]} as SpellDefinition,
+  {"id":"spell-spellcard-335-shield","artifactId":"spellcard-335","title":"✧ Щит, 3","description":"2 маны: Удар, 3 или Щит, 3","cost":2,"target":"one","parts":[{"word":"shield","amount":3,"group":"selected"}]} as SpellDefinition,
   {"id":"spell-spellcard-336","artifactId":"spellcard-336","title":"✧ Удар, Яд, Разброс, 1","description":"4 маны: Удар, Яд, Разброс, 1","cost":4,"target":"one","parts":[{"word":"strike","amount":1,"group":"selected"},{"word":"poison","amount":1,"group":"selected"}],"scatter":true} as SpellDefinition,
   {"id":"spell-spellcard-337","artifactId":"spellcard-337","title":"✧ Удар, Все монстры, 2","description":"4 маны: Удар, Все монстры, 2","cost":4,"target":"none","parts":[{"word":"strike","amount":2,"group":"allMonsters"}]} as SpellDefinition,
   {"id":"spell-spellcard-338","artifactId":"spellcard-338","title":"✧ Цель ходит дважды ход в свой ход","description":"6 маны: Цель ходит дважды ход в свой ход","cost":6,"target":"hero","parts":[{"word":"extraTurn","amount":1,"group":"selected"}]} as SpellDefinition,
@@ -134,7 +134,7 @@ const SPELL_TIER:Record<string,{tier:number;group:string}>={
 
 export const SPELL_ARTIFACT_CARDS: ArtifactCard[] = ARTIFACT_SPELLS
   .filter((spell,index,list)=>list.findIndex(x=>x.artifactId===spell.artifactId)===index)
-  .map(spell=>({id:spell.artifactId!,title:`Заклинание · ${spell.title.replace(/^✧ /,'')}`,description:spell.description,
+  .map(spell=>({id:spell.artifactId!,title:`Заклинание · ${ARTIFACT_SPELLS.filter(s=>s.artifactId===spell.artifactId).map(s=>s.title.replace(/^✧ /,'')).join(' или ')}`,description:spell.description,
     tier:SPELL_TIER[spell.artifactId!]!.tier,group:SPELL_TIER[spell.artifactId!]!.group,kind:'spell'}));
 
 /** Six additional artifacts that react to or modify spellcasting. */

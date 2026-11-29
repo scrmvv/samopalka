@@ -70,6 +70,7 @@
 .artifact-placeholder small {font-size:10px;color:#a5b5a8;line-height:1.45}
 .battle-action-buttons.single-row {display:block;margin-top:12px}
 .battle-action-buttons .button-primary {width:100%}
+.battle-escape-button {width:100%;margin-top:8px}
 .battle-pass-link {border:0;background:none;color:#90a6a0;margin-top:8px;padding:0;font-size:10px;text-decoration:underline;text-underline-offset:3px}
 .battle-pass-link:hover {color:#c5d7d1}
 .compact-log .battle-events {max-height:260px;overflow-y:auto;scrollbar-width:thin}
@@ -1081,8 +1082,6 @@
   .table-monster-card .battle-monster-face {font-size: 8px;max-width: 65px;padding: 1px 3px}
 }
 
-/* Long names wrap to two lines inside the token. */
-.table-monster-card strong{display:block;white-space:normal;overflow-wrap:anywhere;word-break:normal;max-width:100%;width:100%;line-height:1.25;text-align:center}
 
 /* Target confirmation for Scatter and strength-based Cleanse */
 .battle-target-setup{border:1px solid #82745b;border-radius:10px;padding:12px;display:grid;gap:9px;background:#161e25}
@@ -1110,3 +1109,46 @@
 .battle-spell-entry button.selected{background:#6b4a2c;outline:2px solid #ecd4a0}
 .battle-spell-entry button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:600px){.battle-spell-entry{flex-wrap:wrap}.battle-spell-description{flex-basis:100%}}
+
+/* Revival: dead heroes are clickable only when the server offers them as targets. */
+.table-seat-card.token-interaction.defeated.can-target {pointer-events:auto!important;opacity:.85;filter:none;}
+.battle-token-flash.flash-spell {--flash:#c7a2ff;border-color:var(--flash);box-shadow:0 0 18px var(--flash);}
+
+/* Keep labels inside the combat token across viewport and arena breakpoints. */
+.table-board .token-interaction > .combat-token-name {
+  display:grid;
+  place-items:center;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  min-height:0;
+  flex:0 0 auto;
+  line-height:1.25;
+  block-size:2.5em;
+  white-space:normal;
+  overflow:hidden;
+  text-overflow:clip;
+  text-align:center;
+}
+.table-board .token-interaction > .combat-token-name > span {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  width:100%;
+  min-width:0;
+  max-block-size:2.5em;
+  white-space:normal;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  overflow:hidden;
+}
+@media (max-width:700px) {
+  .table-board .boss-card > .combat-token-name {font-size:8px;}
+}
+@container battle-table (max-width:700px) {
+  .table-board .boss-card > .combat-token-name {font-size:10px;}
+}
+@container battle-table (max-width:620px) {
+  .table-board .boss-card > .combat-token-name {font-size:8px;}
+}

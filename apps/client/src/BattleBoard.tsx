@@ -47,26 +47,27 @@ function CombatStats({ entity }:{ entity:CombatantSnapshot | undefined }) {
     {entity.kind==='hero' && <span className="combat-mana">✧ {entity.mana}/{entity.maxMana}</span>}
   </span>;
 }
-const BINARY_EFFECTS=new Set<StatusEffect['kind']>(['stun','sleep','paralysis','petrified']);
+const BINARY_EFFECTS=new Set<StatusEffect['kind']>(['stun','sleep','paralysis','petrified','immortal','healFaces']);
 const EFFECT_INFO: Record<StatusEffect['kind'],{symbol:string;label:string}> = {
   poison:{symbol:'☠',label:'Яд'}, weakness:{symbol:'↓',label:'Слабость'},
   stun:{symbol:'✦',label:'Оглушение'}, sleep:{symbol:'☾',label:'Сон'},
   paralysis:{symbol:'⚡',label:'Паралич'}, dodge:{symbol:'↝',label:'Уворот'},
   regeneration:{symbol:'✚',label:'Регенерация'}, decay:{symbol:'−',label:'Гниение'},
-  petrified:{symbol:'◇',label:'Окаменение'}
+  petrified:{symbol:'◇',label:'Окаменение'}, immortal:{symbol:'∞',label:'Бессмертие'}, extraTurn:{symbol:'↻',label:'Дополнительный ход'}, healFaces:{symbol:'✚',label:'Самолечение на всех гранях'}
 };
 function StatusBadges({entity}:{entity:CombatantSnapshot|undefined}){
   // Petrification must remain visible even if the hero has three or more statuses.
   const effects=(entity?.effects??[]).filter(e=>e.amount>0)
-    .sort((a,b)=>Number(b.kind==='petrified')-Number(a.kind==='petrified'));
+    .sort((a,b)=>Number(['petrified','immortal','extraTurn','healFaces'].includes(b.kind))-Number(['petrified','immortal','extraTurn','healFaces'].includes(a.kind))); 
   if(!effects.length)return null;
+  const visibleCount=Math.max(3,effects.filter(e=>['petrified','immortal','extraTurn','healFaces'].includes(e.kind)).length);
   return <span className="combat-effect-pills" aria-label="Активные эффекты">
-    {effects.slice(0,3).map((effect,i)=>
+    {effects.slice(0,visibleCount).map((effect,i)=>
       <span key={`${effect.kind}-${i}`} className={'combat-effect-pill status-'+effect.kind}
         title={`${EFFECT_INFO[effect.kind].label}${BINARY_EFFECTS.has(effect.kind)?'':`: ${effect.amount}`}`}>
         {EFFECT_INFO[effect.kind].symbol}{BINARY_EFFECTS.has(effect.kind)?'':effect.amount}
       </span>)}
-    {effects.length>3 && <span className="combat-effect-pill" title={effects.slice(3).map(e=>EFFECT_INFO[e.kind].label).join(', ')}>+{effects.length-3}</span>}
+    {effects.length>visibleCount && <span className="combat-effect-pill" title={effects.slice(visibleCount).map(e=>EFFECT_INFO[e.kind].label).join(', ')}>+{effects.length-visibleCount}</span>}
   </span>;
 }
 function DieCell({face, number, action}:{face:DiceFace;number:number;action?:()=>void}) {
@@ -136,12 +137,17 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const [serverOffset,setServerOffset] = useState(()=>game.serverTime-Date.now());
   useEffect(()=>{setServerOffset(game.serverTime-Date.now());},[game.serverTime]);
   const left = game.deadlineAt === null ? 0 : Math.max(0,Math.ceil((game.deadlineAt-tick-serverOffset)/1000));
+  const restLeft = game.restTransitionDeadlineAt==null ? 0 : Math.max(0,Math.ceil((game.restTransitionDeadlineAt-tick-serverOffset)/1000));
   const mine = room.players.find(p=>p.id===playerId);
   const mineHero = HEROES.find(h=>h.id===mine?.heroId);
   const active = room.players.find(p=>p.id===game.activePlayerId);
   const myTurn = Boolean(mine && game.activePlayerId===mine.id && online);
   const canAct = myTurn && !busy && left>0 && ['roll','choose','target','spell'].includes(game.phase);
-  const faces = mine?.heroId ? (game.diceFaces?.[playerId] ?? HERO_DICE[mine.heroId]) : [];
+  const displayFaces=(id:string,original:readonly DiceFace[])=>{
+    const buff=game.combatants.find(c=>c.id===id)?.effects?.find(e=>e.kind==='healFaces');
+    return buff?original.map(face=>face.label.toLocaleLowerCase('ru-RU').includes('самолечение')?face:{...face,label:`${face.label} · Самолечение`,note:`${face.label} · Временное самолечение: ${face.value*buff.amount} HP при применении.`}):original;
+  };
+  const faces = mine?.heroId ? displayFaces(playerId,game.diceFaces?.[playerId] ?? HERO_DICE[mine.heroId]) : [];
   const myArtifacts = game.inventories?.[playerId] ?? [];
   const mySpells = game.spells?.[playerId] ?? [];
   const freeCastReady = game.spellFree?.[playerId]===true;
@@ -151,7 +157,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const camp = game.campRest;
   const waitingForCampRoll = Boolean(camp?.pendingPlayerIds.includes(playerId));
   const mayChooseReward = game.phase==='rest' && reward?.playerId===playerId && online && !busy;
-  const activeFaces = active?.heroId ? (game.diceFaces?.[active.id] ?? HERO_DICE[active.heroId]) : [];
+  const activeFaces = active?.heroId ? displayFaces(active.id,game.diceFaces?.[active.id] ?? HERO_DICE[active.heroId]) : [];
   const title = game.phase==='enemy' ? 'ХОД МОНСТРОВ' : game.phase==='paused' ? 'ИГРА ПРИОСТАНОВЛЕНА' : game.phase==='rest' ? (camp?.completed ? 'ПРИВАЛ · НАГРАДЫ' : 'ПРИВАЛ · БРОСОК') : game.phase==='finished' ? 'ПАРТИЯ ОКОНЧЕНА' : myTurn ? 'ВАШ ХОД' : `ХОДИТ: ${active?.nickname ?? 'ИГРОК'}`;
   const awaiting = !online ? 'Соединение прервано. Возвращаемся в игру…' : game.phase==='paused' ? 'В комнате не осталось участников.' : game.phase==='enemy' ? 'Монстры готовятся ответить…' : game.phase==='rest' ? (camp?.completed ? 'Привал: герои выбирают артефакты и улучшения кубиков.' : 'Привал: каждый игрок бросает кубик для восстановления HP.') : game.phase==='finished' ? 'Результат партии отображается на поле.' : myTurn ? game.phase==='roll' ? 'Бросьте два кубика.' : game.phase==='choose' ? 'Выберите одну из двух граней.' : game.phase==='spell' ? 'Можно применять заклинания или завершить ход.' : 'Выберите подсвеченную цель на поле.' : 'Ожидайте действия другого игрока.';
   const rolls = useMemo(()=>game.rolls?.map((n,i)=>({n,index:i,face: activeFaces[n-1]})) ?? [],[game.rolls,activeFaces]);
@@ -166,24 +172,33 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const monsterPositions = monsterGridPositions(monsters, room.players.map(p => p.id), boardSize);
   const combatants = useMemo(() => new Map(game.combatants.map(c => [c.id, c])), [game.combatants]);
   const selectedSpell=mySpells.find(choice=>choice.id===pendingSpell?.id);
-  const canTarget = (id: string) => canAct && (pendingSpell ? !!selectedSpell?.available && selectedSpell.targets.includes(id) : game.phase==='target' && game.availableTargetIds.includes(id));
-  const scatter=Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('разброс'));
-  const cleansing=Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('очищение'));
-  const candidateIds=(id:string)=>game.scatterCandidates?.[id]??[];
-  const affectedIds=targetSetup?[targetSetup.targetId,...targetSetup.scatterIds]:[];
+  const canTarget = (id: string) => canAct && !targetSetup && (pendingSpell ? !!selectedSpell?.available && selectedSpell.targets.includes(id) : game.phase==='target' && game.availableTargetIds.includes(id));
+  const scatter=!pendingSpell&&Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('разброс'));
+  const cleansing=pendingSpell?selectedSpell?.cleansePoints!==undefined:Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('очищение'));
+  const multiRevive=!!pendingSpell&&(selectedSpell?.reviveCount??0)>1;
+  const candidateIds=(id:string)=>multiRevive?(selectedSpell?.targets??[]).filter(t=>t!==id):game.scatterCandidates?.[id]??[];
+  const affectedIds=targetSetup?(pendingSpell&&selectedSpell?.cleanseAllHeroIds?selectedSpell.cleanseAllHeroIds:[targetSetup.targetId,...targetSetup.scatterIds]):[];
   const cleanseable=(id:string)=>(combatants.get(id)?.effects??[]).filter(e=>CLEANSEABLE.has(e.kind)&&e.amount>0);
-  const cleanseNeed=(id:string)=>Math.min(game.pendingAction?.value??0,cleanseable(id).reduce((sum,e)=>sum+e.amount,0));
+  const cleanseNeed=(id:string)=>Math.min((pendingSpell?selectedSpell?.cleansePoints:game.pendingAction?.value)??0,cleanseable(id).reduce((sum,e)=>sum+e.amount,0));
   const cleanseSpent=(id:string)=>Object.values(targetSetup?.cleanseSelections[id]??{}).reduce((a,b)=>a+b,0);
-  const scatterRequired=targetSetup&&scatter?Math.min(2,candidateIds(targetSetup.targetId).length):0;
-  const readyToSubmit=Boolean(targetSetup&&targetSetup.scatterIds.length===scatterRequired&&affectedIds.every(id=>!cleansing||cleanseSpent(id)===cleanseNeed(id)));
+  const scatterRequired=targetSetup?(multiRevive?Math.max(0,(selectedSpell?.reviveCount??1)-1):scatter?Math.min(2,candidateIds(targetSetup.targetId).length):0):0;
+  const readyToSubmit=Boolean(targetSetup&&(!pendingSpell||selectedSpell?.available)&&targetSetup.scatterIds.length===scatterRequired&&affectedIds.every(id=>!cleansing||cleanseSpent(id)===cleanseNeed(id)));
   useEffect(()=>setTargetSetup(null),[game.phase,game.activePlayerId,game.pendingAction?.faceIndex]);
   useEffect(()=>setPendingSpell(null),[game.activePlayerId,game.phase]);
+  useEffect(()=>{if(pendingSpell&&!selectedSpell?.available){setPendingSpell(null);setTargetSetup(null);}},[pendingSpell,selectedSpell?.available]);
   const startSpell=(spellId:string,free:boolean)=>{
     if(!canAct)return;
     const choice=mySpells.find(s=>s.id===spellId);
     if(!choice?.available)return;
-    // A self spell and a mass spell do not need a target click.
-    if(choice.targets.length===0 || (choice.targets.length===1&&choice.targets[0]===playerId)){
+    setTargetSetup(null);
+    // Mass cleansing needs one allocation per affected hero, even without target click.
+    const autoTarget=choice.targets.length===1&&choice.targets[0]===playerId?playerId:undefined;
+    if(choice.targets.length===0 || autoTarget){
+      const affected=choice.cleanseAllHeroIds??(autoTarget?[autoTarget]:[]);
+      if((choice.cleansePoints??0)>0&&affected.some(id=>cleanseable(id).length>0)){
+        setPendingSpell({id:spellId,free});
+        setTargetSetup({targetId:autoTarget??'',scatterIds:[],cleanseSelections:{}});return;
+      }
       onAction('game:cast-spell',{spellId,free,...(choice.targets.length===1?{targetId:playerId}:{})});
       setPendingSpell(null);
       return;
@@ -193,6 +208,8 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const pickTarget = (id: string) => {
     if(!canTarget(id))return;
     if(pendingSpell){
+      if(multiRevive){setTargetSetup({targetId:id,scatterIds:[],cleanseSelections:{}});return;}
+      if((selectedSpell?.cleansePoints??0)>0&&cleanseable(id).length>0){setTargetSetup({targetId:id,scatterIds:[],cleanseSelections:{}});return;}
       onAction('game:cast-spell',{spellId:pendingSpell.id,targetId:id,free:pendingSpell.free});
       setPendingSpell(null);
       return;
@@ -207,7 +224,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const toggleScatter=(id:string)=>setTargetSetup(old=>{
     if(!old)return old;
     const already=old.scatterIds.includes(id);
-    const scatterIds=already?old.scatterIds.filter(x=>x!==id):old.scatterIds.length<Math.min(2,candidateIds(old.targetId).length)?[...old.scatterIds,id]:old.scatterIds;
+    const scatterIds=already?old.scatterIds.filter(x=>x!==id):old.scatterIds.length<scatterRequired?[...old.scatterIds,id]:old.scatterIds;
     const clean={...old.cleanseSelections};if(already)delete clean[id];
     return {...old,scatterIds,cleanseSelections:clean};
   });
@@ -220,6 +237,10 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   });
   const submitTargets=()=>{
     if(!targetSetup||!readyToSubmit)return;
+    if(pendingSpell){
+      onAction('game:cast-spell',{spellId:pendingSpell.id,free:pendingSpell.free,...(targetSetup.targetId?{targetId:multiRevive?[targetSetup.targetId,...targetSetup.scatterIds]:targetSetup.targetId}:{}),cleanseSelections:targetSetup.cleanseSelections});
+      setPendingSpell(null);setTargetSetup(null);return;
+    }
     onAction('game:target',{targetId:targetSetup.targetId,...(scatter?{scatterIds:targetSetup.scatterIds}:{}),...(cleansing?{cleanseSelections:targetSetup.cleanseSelections}:{})});
     setTargetSetup(null);
   };
@@ -249,7 +270,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
               <button type="button" disabled={!canTarget(p.id)} onClick={()=>pickTarget(p.id)}
                 className={'table-seat-card token-interaction '+(canTarget(p.id)?'can-target ':'')+(!combatants.get(p.id)?.alive?'defeated':'')} title={canTarget(p.id)?'Выбрать цель':''}>
                 <div className="table-seat-sprite">{p.heroId ? <HeroSprite id={p.heroId} compact/> : <div className="empty-seat">+</div>}</div>
-                <strong>{p.nickname}{p.id===playerId?' · ВЫ':''}</strong>
+                <strong className="combat-token-name" title={p.nickname}><span>{p.nickname}{p.id===playerId?' · ВЫ':''}</span></strong>
                 <small>{hero?.name ?? 'Герой не выбран'}</small>
                 <CombatStats entity={combatants.get(p.id)}/><StatusBadges entity={combatants.get(p.id)}/>{visualFor(p.id).map(e=><span key={e.key} className={'battle-token-flash flash-'+e.type} aria-hidden="true"/>)}
               </button>
@@ -264,7 +285,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             return <div key={monster.id} title={`${monster.name} — напротив ${monster.ownerNickname}`} className={'table-monster lane-'+(index%6)+' '+(ownerActive?'active':'')+(crowded?' crowded':'')+(monster.behind?' behind':'')} style={monsterPositions[index]}>
               <button type="button" onClick={()=>canTarget(monster.id)?pickTarget(monster.id):setInspectedFoe(monster.id)} title={canTarget(monster.id)?'Выбрать цель':'Открыть описание монстра'} className={'table-monster-card token-interaction '+(canTarget(monster.id)?'can-target ':'')}>
                 <EnemySprite variant={monster.variant}/>
-                <strong>{monster.name}</strong>
+                <strong className="combat-token-name" title={monster.name}><span>{monster.name}</span></strong>
                 <CombatStats entity={combatants.get(monster.id)}/>{game.foeInfo?.[monster.id]?.currentAction && <span className="battle-monster-face" title={game.foeInfo[monster.id]!.currentAction}>⚔ {game.foeInfo[monster.id]!.currentAction!.split(',').at(-1)?.trim()}</span>}<StatusBadges entity={combatants.get(monster.id)}/>{visualFor(monster.id).map(e=><span key={e.key} className={'battle-token-flash flash-'+e.type} aria-hidden="true"/>)}
               </button>
               <button type="button" className="battle-foe-info" onClick={()=>setInspectedFoe(monster.id)} title={`Прочитать способности: ${monster.name}`} aria-label={`Способности монстра ${monster.name}`}><Info size={13}/></button>
@@ -274,7 +295,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           {combatants.get('boss')?.alive && <div className="table-boss-core">
             <button type="button" onClick={()=>canTarget('boss')?pickTarget('boss'):setInspectedFoe('boss')} title={canTarget('boss')?'Выбрать босса':'Открыть описание босса'} className={'boss-card token-interaction '+(canTarget('boss')?'can-target ':'')}>
               <EnemySprite variant="boss"/>
-              <strong>{combatants.get('boss')?.name ?? 'БОСС'}</strong>
+              <strong className="combat-token-name" title={combatants.get('boss')?.name ?? 'БОСС'}><span>{(combatants.get('boss')?.name ?? 'БОСС').replace(/^Крысинный король$/iu,'Крысиный король')}</span></strong>
               <CombatStats entity={combatants.get('boss')}/><StatusBadges entity={combatants.get('boss')}/>{visualFor('boss').map(e=><span key={e.key} className={'battle-token-flash flash-'+e.type} aria-hidden="true"/>)}
               <small>Общая цель для всех игроков</small>
             </button>
@@ -285,7 +306,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           <h2>{game.phase==='rest' ? `Этаж ${game.floor} пройден!` : game.result?.reason==='six_floors' ? 'Все 6 этажей пройдены!' : game.result?.reason==='last_survivor' ? 'Последний выживший!' : 'Партия окончена'}</h2>
           <p>{game.phase==='rest' ? (camp?.completed?'Все броски на привале сделаны. Выберите награду; на каждого игрока даётся 60 секунд.':'Каждый игрок сам бросает d6. Восстановление: 2 + результат кубика (не выше максимума HP).') : game.result?.reason==='party_wiped' ? 'Никому не удалось выжить.' : game.result?.winnerIds.includes(playerId) ? 'Вы среди победителей.' : 'Результат зафиксирован на сервере.'}</p>
           {game.phase==='rest' && camp && !camp.completed && <div className="battle-reward-panel battle-camp-panel">
-            <div className="battle-reward-current">Бросили кубик: {camp.results.length} из {room.players.length}</div>
+            <div className="battle-reward-current">Бросили кубик: {camp.results.length} из {room.players.length} · {restLeft} сек.</div>
             <div className="battle-camp-results">
               {room.players.map(p=>{
                 const result=camp.results.find(r=>r.playerId===p.id);
@@ -298,9 +319,11 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             {waitingForCampRoll
               ? <button type="button" className="button button-primary" disabled={!online||busy} onClick={()=>onAction('game:roll-camp',{})}>🎲 Бросить d6 и восстановить здоровье</button>
               : <small>Ваш бросок принят. Ожидаем остальных участников.</small>}
+            {mine?.isHost && <button type="button" className="button button-secondary" disabled={!online||busy||restLeft===0} onClick={()=>onAction('game:finish-camp',{})}>К выбору артефактов</button>}
+            <small>При переходе сервер бросит d6 за тех, кто ещё не бросил.</small>
           </div>}
           {game.phase==='rest' && reward && <div className="battle-reward-panel">
-            <div className="battle-reward-current" role="status">{reward.completed?'Все награды выбраны.':`Сейчас выбирает: ${rewardActor?.nickname ?? 'участник'} · ${left} сек.`}</div>
+            <div className="battle-reward-current" role="status">{reward.completed?`Все награды выбраны. Следующий этаж через ${restLeft} сек.`:`Сейчас выбирает: ${rewardActor?.nickname ?? 'участник'} · ${left} сек.`}</div>
             {!reward.completed && !selectedReward && <>
               <p className="battle-reward-explainer">Сначала выберите награду. Если она изменяет кубик, следующим шагом выберете конкретную грань.</p>
               <div className="battle-reward-options">
@@ -347,10 +370,10 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             <h2><Dice5 size={16}/> КУБИК И АРТЕФАКТЫ</h2>
             <span>{mineHero?.name ?? 'Герой'}</span>
           </div>
-          {targetSetup && myTurn && game.phase==='target' && <div className="battle-target-setup panel" role="dialog" aria-label="Настроить действие">
+          {targetSetup && myTurn && (game.phase==='target'||pendingSpell) && <div className="battle-target-setup panel" role="dialog" aria-label="Настроить действие">
             <h3>Подтверждение действия</h3>
-            <p>Основная цель: <strong>{combatants.get(targetSetup.targetId)?.name}</strong></p>
-            {scatter && <div className="battle-target-options"><strong>Разброс: выберите {scatterRequired} соседних существ</strong>
+            <p>{pendingSpell?selectedSpell?.title:'Основная цель:'} <strong>{targetSetup.targetId?combatants.get(targetSetup.targetId)?.name:'Все герои'}</strong></p>
+            {(scatter||multiRevive) && <div className="battle-target-options"><strong>{multiRevive?`Воскрешение: выберите ещё ${scatterRequired} погибших героев`:`Разброс: выберите ${scatterRequired} соседних существ`}</strong>
               {candidateIds(targetSetup.targetId).length===0?<small>Соседей нет — действует только на основную цель.</small>:candidateIds(targetSetup.targetId).map(id=><button type="button" key={id} className={targetSetup.scatterIds.includes(id)?'chosen':''} onClick={()=>toggleScatter(id)}>{combatants.get(id)?.name??id} {targetSetup.scatterIds.includes(id)?'✓':''}</button>)}
             </div>}
             {cleansing && affectedIds.map(id=><div className="battle-target-options" key={id}>
@@ -362,11 +385,11 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
                 <button type="button" disabled={cleanseSpent(id)>=cleanseNeed(id)||(targetSetup.cleanseSelections[id]?.[effect.kind]??0)>=effect.amount} onClick={()=>allocate(id,effect.kind,1)}>+</button>
               </div>)}
             </div>)}
-            <div className="battle-target-confirm"><button type="button" onClick={()=>setTargetSetup(null)}>Назад</button><button type="button" disabled={!readyToSubmit||!canAct} onClick={submitTargets}>Применить действие</button></div>
+            <div className="battle-target-confirm"><button type="button" onClick={()=>{setTargetSetup(null);if(pendingSpell)setPendingSpell(null);}}>Назад</button><button type="button" disabled={!readyToSubmit||!canAct} onClick={submitTargets}>Применить действие</button></div>
           </div>}
-          {pendingSpell && <div className="battle-target-hint" role="status">
+          {pendingSpell && !targetSetup && <div className="battle-target-hint" role="status">
             <span>Выберите подсвеченную цель для «{selectedSpell?.title??'заклинания'}»</span>
-            <button type="button" className="battle-undo-choice" onClick={()=>setPendingSpell(null)}>Отменить</button>
+            <button type="button" className="battle-undo-choice" onClick={()=>{setPendingSpell(null);setTargetSetup(null);}}>Отменить</button>
           </div>}
           {game.phase === 'target' && !pendingSpell && <div className="battle-target-hint" role="status">
               <span>{myTurn ? `Выберите цель: ${game.pendingAction?.label ?? 'действие'}` : `${active?.nickname ?? 'Игрок'} выбирает цель`}</span>
@@ -375,7 +398,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           <div className="battle-six compact">{faces.map((face,index)=><DieCell key={index} face={face} number={index+1}/>)}</div>
           {game.phase==='choose' && game.rolls ? <>
             <div className="battle-choice-label">{myTurn ? 'ВЫПАЛИ ДВА РЕЗУЛЬТАТА — ВЫБЕРИТЕ ОДИН' : `РЕЗУЛЬТАТЫ БРОСКА: ${active?.nickname ?? 'ИГРОК'}`}</div>
-            <div className="battle-roll-results compact">{rolls.map(result=><DieCell key={result.index} face={result.face} number={result.n} action={canAct?()=>onAction('game:choose',result.index):undefined} />)}</div>
+            <div className="battle-roll-results compact">{rolls.map(result=><DieCell key={result.index} face={result.face} number={result.n} action={canAct&&!targetSetup?()=>{setPendingSpell(null);onAction('game:choose',result.index);}:undefined} />)}</div>
           </> : <div className="battle-roll-note">{game.phase==='target' ? 'Подсвеченные фигурки доступны для выбора цели.' : game.phase==='spell' ? 'Действие гранью выполнено. Можно колдовать или завершить ход.' : 'Бросьте два кубика и выберите один результат.'}</div>}
           <div className="battle-artifact-stack">
             <div className="artifact-placeholder"><span>✦</span><div><strong>Артефакты</strong><small>{myArtifacts.length ? `Получено: ${myArtifacts.length}` : "Пока не получены"}</small></div></div>
@@ -398,9 +421,9 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             </div>)}
           </div>}
           <div className="battle-action-buttons single-row">
-            <button className="button button-primary" disabled={!canAct || game.phase!=='roll'} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубики</button>
+            {['choose','target','spell'].includes(game.phase)?<button className="button button-primary" disabled={!canAct||game.phase!=='spell'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:pass',{})}>Завершить ход</button>:<button className="button button-primary" disabled={!canAct || game.phase!=='roll'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубики</button>}
+            {game.canEscape&&myTurn&&<button type="button" className="button battle-escape-button" disabled={!canAct||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:escape',{})}>Сбежать и завершить партию</button>}
           </div>
-          <button className="battle-pass-link" disabled={!canAct} onClick={()=>{setPendingSpell(null);onAction('game:pass',{});}}>{game.phase==='spell'?'Завершить ход':'Пропустить ход'}</button>
         </section>
 
         <section className="battle-log panel compact-log">

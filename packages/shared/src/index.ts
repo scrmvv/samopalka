@@ -63,7 +63,7 @@ export type CombatantSnapshot = {
   effects?: StatusEffect[];
 };
 export type StatusEffect = {
-  kind: 'poison' | 'weakness' | 'stun' | 'sleep' | 'paralysis' | 'dodge' | 'regeneration' | 'decay' | 'petrified';
+  kind: 'poison' | 'weakness' | 'stun' | 'sleep' | 'paralysis' | 'dodge' | 'regeneration' | 'decay' | 'petrified' | 'immortal' | 'extraTurn' | 'healFaces';
   amount: number;
   sourceId?: string;
 };
@@ -76,6 +76,9 @@ export type SpellChoice = {
   cost: number;
   targets: string[];
   available: boolean;
+  reviveCount?: number;
+  cleansePoints?: number;
+  cleanseAllHeroIds?: string[];
 };
 export type ArtifactCard = {
   id: string;
@@ -92,13 +95,14 @@ export type RewardDraft = { playerId: string | null; offers: ArtifactCard[]; com
 export type CampRollResult = { playerId: string; die: number; healed: number; hp: number; maxHp: number };
 export type CampRest = { pendingPlayerIds: string[]; results: CampRollResult[]; completed: boolean };
 export type PendingAction = { kind: DiceFace['kind']; value: number; label: string; faceIndex?: number };
-export type BattleVisual = { type: 'turn' | 'strike' | 'heal' | 'shield' | 'mana'; actorId?: string; targetId?: string };
+export type BattleVisual = { type: 'turn' | 'strike' | 'heal' | 'shield' | 'mana' | 'spell'; actorId?: string; targetId?: string };
 export type BattleEvent = { id: number; kind: 'system' | 'turn' | 'dice' | 'action' | 'timeout'; text: string; visual?: BattleVisual };
 export type BattleSnapshot = {
   floor: number;
   round: number;
   activePlayerId: string | null;
   phase: 'roll' | 'choose' | 'target' | 'spell' | 'enemy' | 'rest' | 'paused' | 'finished';
+  canEscape?: boolean;
   deadlineAt: number | null;
   serverTime: number;
   rolls: [number, number] | null;
@@ -110,6 +114,7 @@ export type BattleSnapshot = {
   foeInfo?: Record<string,{description:string;floor:number;boss:boolean;currentAction?:string}>;
   rewardDraft?: RewardDraft | null;
   campRest?: CampRest | null;
+  restTransitionDeadlineAt?: number | null;
   inventories?: Record<string, ArtifactItem[]>;
   spells?: Record<string,SpellChoice[]>;
   spellFree?: Record<string,boolean>;

@@ -122,6 +122,11 @@ test('3.4.4: smoke cast each of 54 spreadsheet spells, validating server target 
         const c=intern.combatants.get('b')!;
         c.hp=0;c.alive=false;
       }
+      // Execution requires a living enemy with HP at or below its threshold.
+      if(current.id==='spell-spellcard-054'||current.id==='spell-spellcard-127'){
+        const victim=game.snapshot().combatants.find(c=>c.kind==='monster'&&c.alive)!;
+        game.debugSetStat({id:victim.id,field:'hp',value:1});
+      }
       const option=game.snapshot().spells!.a!.find(x=>x.id===current.id)!;
       assert.ok(option.available,`${card.id}: ${option.description} should be castable`);
       const targetId=option.targets.find(x=>x==='b')??option.targets.find(x=>x.startsWith('monster:'))??option.targets[0];

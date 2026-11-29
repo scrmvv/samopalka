@@ -107,7 +107,9 @@ io.on('connection', (socket: Socket) => {
   socket.on('game:cancel-choice', (_input, ack: Done) => handle(ack, () => manager.cancelDiceChoice(socket.id)));
   socket.on('game:target', (targetId, ack: Done) => handle(ack, () => manager.selectTarget(socket.id, targetId)));
   socket.on('game:pass', (_input, ack: Done) => handle(ack, () => manager.passTurn(socket.id)));
-  socket.on('game:cast-spell', (input, ack: Done) => handle(ack, () => manager.castSpell(socket.id,input?.spellId,input?.targetId,input?.free===true)));
+  socket.on('game:escape', (_input, ack: Done) => handle(ack, () => manager.escape(socket.id)));
+  socket.on('game:cast-spell', (input, ack: Done) => handle(ack, () => manager.castSpell(socket.id,input?.spellId,input?.targetId,input?.free===true,input?.cleanseSelections)));
+  socket.on('game:finish-camp', (_input, ack: Done) => handle(ack, () => manager.finishCamp(socket.id)));
   socket.on('game:roll-camp', (_input, ack: Done) => handle(ack, () => manager.rollCamp(socket.id)));
   socket.on('game:claim-reward', (input, ack: Done) => handle(ack, () => manager.claimReward(socket.id, input?.choice, input?.faceIndex)));
   socket.on('game:use-artifact', (instanceId, ack: Done) => handle(ack, () => manager.useArtifact(socket.id, instanceId)));

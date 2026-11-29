@@ -117,7 +117,7 @@ test('3.4.2: personal rest roll is authorized by the room socket identity',()=>{
   mgr.setReady('h',true);mgr.setReady('g',true);mgr.start('h');
   const intern=(mgr as unknown as {rooms:Map<string,{game:BattleSession}>}).rooms.get(code)!.game as unknown as Internal;
   for(const c of intern.combatants.values())if(c.kind!=='hero'){c.alive=false;c.hp=0;}
-  mgr.passTurn('h');
+  const g=(mgr as unknown as {rooms:Map<string,{game:BattleSession}>}).rooms.get(code)!.game;g.debugSetFace({playerId:playerId,index:0,word:'empty',value:0});g.debugSetRoll({first:1,second:1});mgr.selectDice('h',0);
   assert.throws(()=>mgr.claimReward('h','maxhp'),/броски/);
   assert.throws(()=>mgr.rollCamp('unknown'),/подключитесь/);
   mgr.rollCamp('g');

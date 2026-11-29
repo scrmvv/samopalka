@@ -13,7 +13,7 @@ const passiveFields:Record<string,NumericField[]>={
   'spellpassive-341':[field('amount','Щит за каждое заклинание',3)],
   'spellpassive-348':[field('amount','Скидка за каждое предыдущее заклинание',1)],
 };
-const wordLabels:Record<string,string>={strike:'Урон',shield:'Щит',heal:'Лечение',strengthen:'Усиление',poison:'Яд',weakness:'Слабость',pain:'Боль',taunt:'Насмешка',execute:'Порог казни (HP)',cleanse:'Очки очищения',maxhp:'Максимальное HP',painFaces:'Боль на гранях',healFaces:'Самолечение',nextMana:'Мана в следующий ход',regeneration:'Регенерация',dodge:'Уворот',immortal:'Заряды бессмертия',sethp:'Установить HP',revive:'HP при воскрешении',extraTurn:'Дополнительные ходы',kill:'Уничтожение'};
+const wordLabels:Record<string,string>={strike:'Урон',shield:'Щит',heal:'Лечение',strengthen:'Усиление',poison:'Яд',weakness:'Слабость',pain:'Боль',taunt:'Насмешка',execute:'Порог казни (HP)',cleanse:'Очки очищения',maxhp:'Максимальное HP',painFaces:'Боль на гранях',healFaces:'Самолечение',nextMana:'Мана в следующий ход',regeneration:'Регенерация',dodge:'Уворот',immortal:'Заряды бессмертия',sethp:'Установить HP',revive:'Количество воскрешаемых героев',extraTurn:'Дополнительные ходы',kill:'Уничтожение'};
 const groupLabels:Record<string,string>={selected:'цель',self:'сам',allHeroes:'все герои',allMonsters:'все монстры',allEntities:'все сущности',allWounded:'все раненые'};
 const spellDefs=[...HERO_SPELLS,...ARTIFACT_SPELLS];
 const artifactDefs=[...ARTIFACTS,...SPELL_ARTIFACT_CARDS,...SPELL_PASSIVE_CARDS];
