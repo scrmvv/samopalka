@@ -120,6 +120,12 @@ export function simulate(options: SimulationOptions): SimulationResult {
           now=Math.max(now+1,state.deadlineAt??now+500)+1;
           battle.tick(()=>true,id=>id);
           action='tickEnemy';break;
+        case 'summon':{
+          if(!actor)throw new Error('Missing summon owner');
+          const target=state.availableTargetIds.find(id=>state.combatants.some(c=>c.id===id&&(c.kind==='monster'||c.kind==='boss')));
+          if(!target)throw new Error('Missing summon target');
+          battle.target(actor,target,actor);action=`summon:${target}`;break;
+        }
         case 'spell':{
           // Existing simulator policies were written before spell actions. Complete
           // the optional spell window deterministically instead of stalling it.
@@ -172,22 +178,22 @@ function play(battle:BattleSession,id:string,action:PlayerAction){
     case 'target':{
       const state=battle.snapshot();
       const label=state.pendingAction?.label.toLocaleLowerCase('ru-RU')??'';
-      const scatterIds=label.includes('разброс')?(state.scatterCandidates?.[action.id]??[]).slice(0,2):[];
+      const reviveCount=state.pendingAction?.reviveCount??0;
+      const scatterIds=reviveCount>1?state.availableTargetIds.filter(t=>t!==action.id).slice(0,reviveCount-1):label.includes('разброс')?(state.scatterCandidates?.[action.id]??[]).slice(0,2):[];
       const selected=[action.id,...scatterIds];
       const cleanseSelections:Record<string,Record<string,number>>={};
       if(label.includes('очищение'))for(const targetId of selected){
-        const effects=state.combatants.find(c=>c.id===targetId)?.effects??[];
-        let remaining=state.pendingAction?.value??0;
+        const effects=state.cleanseOptions?.[targetId]??[];
+        let remaining=state.targetPowers?.[targetId]??state.pendingAction?.value??0;
         const choices:Record<string,number>={};
         for(const effect of effects){
-          if(!['poison','weakness','sleep','paralysis','stun','decay'].includes(effect.kind))continue;
           const count=Math.min(remaining,effect.amount);
-          if(count>0){choices[effect.kind]=count;remaining-=count;}
+          if(count>0){choices[effect.key]=count;remaining-=count;}
         }
         cleanseSelections[targetId]=choices;
       }
-      battle.target(id,label.includes('разброс')||label.includes('очищение')
-        ?{targetId:action.id,...(label.includes('разброс')?{scatterIds}:{}),...(label.includes('очищение')?{cleanseSelections}:{})}:action.id,id);
+      battle.target(id,label.includes('разброс')||label.includes('очищение')||reviveCount>1
+        ?{targetId:action.id,...((label.includes('разброс')||reviveCount>1)?{scatterIds}:{}),...(label.includes('очищение')?{cleanseSelections}:{})}:action.id,id);
       break;
     }
     case 'pass':battle.pass(id,id);break;

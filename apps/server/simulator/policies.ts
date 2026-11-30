@@ -24,7 +24,7 @@ const HP = (entity: CombatantSnapshot) => entity.maxHp ? entity.hp / entity.maxH
 
 function scoreFace(face: DiceFace, snapshot: BattleSnapshot, playerId: string, style: StrategyId): number {
   const self = snapshot.combatants.find(c => c.id === playerId);
-  if (!self) return -100;
+  if (!self || face.blocked) return -10000;
   const wounded = snapshot.combatants.some(c => c.kind === 'hero' && c.alive && HP(c) < 0.6);
   if (style === 'random') return 0;
   switch (face.kind) {

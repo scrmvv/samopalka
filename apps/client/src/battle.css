@@ -853,6 +853,23 @@
 .battle-debug-panel .battle-icon-button {flex:none}
 @media(max-width:680px){.battle-debug-grid{grid-template-columns:1fr}.battle-debug-panel{padding:15px}.battle-debug-heading h2{font-size:10px}}
 
+/* Searchable artifact picker in the host-only test panel. */
+.battle-debug-artifact-search {position:relative;display:flex;align-items:center;color:#b8c5c0}
+.battle-debug-artifact-search>svg {position:absolute;left:9px;pointer-events:none}
+.battle-debug-panel .battle-debug-artifact-search input {padding-left:32px;padding-right:36px}
+.battle-debug-artifact-search input::-webkit-search-cancel-button {display:none}
+.battle-debug-artifact-search>.battle-icon-button {position:absolute;right:5px;width:28px;height:28px;display:grid;place-items:center;padding:0}
+.battle-debug-artifact-summary {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0 5px;color:#aebeb7;font-size:10px;min-height:26px}
+.battle-debug-panel .battle-debug-artifact-summary button {min-height:26px;padding:3px 7px;font-size:10px}
+.battle-debug-artifact-results {max-height:210px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #52656a;background:#0a141a}
+.battle-debug-panel .battle-debug-artifact-results button {display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.45;border:0;border-bottom:1px solid #34454b;background:transparent;color:#f3e6d5;padding:7px 9px;min-height:38px}
+.battle-debug-artifact-results button:last-child {border-bottom:0}
+.battle-debug-panel .battle-debug-artifact-results button:hover {background:#22343a}
+.battle-debug-panel .battle-debug-artifact-results button[aria-pressed="true"] {background:#30382f;box-shadow:inset 3px 0 #e0b679;color:#ffe1a3}
+.battle-debug-artifact-results button:focus-visible {outline:2px solid #e0b679;outline-offset:-2px}
+.battle-debug-artifact-results small {display:block;margin-top:3px;color:#aebeb7;font-size:10px}
+.battle-debug-artifact-empty {padding:12px 9px;font-size:11px;line-height:1.5;color:#aebeb7}
+
 
 /* Hotfix 3.3.2: defeated entities cannot cover interactive living targets. */
 .token-interaction.defeated,
@@ -867,7 +884,12 @@
 .table-board::before {opacity:.26}
 .table-seat.active .table-seat-sprite {filter:drop-shadow(0 0 8px #f7c26b) drop-shadow(0 0 13px #ffbb55)}
 .table-seat.active .table-seat-card strong {color:#ffcf81;text-shadow:0 0 8px #f6aa6299}
-.table-seat.active::after {content:'ХОД';position:absolute;left:50%;top:-18px;transform:translateX(-50%);font:8px var(--pixel);color:#ffe2a5;background:#302616;border:1px solid #b98a42;padding:3px 5px;white-space:nowrap;pointer-events:none}
+/* Anchor indicators inside the hero footprint instead of the adjacent enemy's HP row. */
+.table-seat.active,.table-seat:has(> .combat-effect-pills) {z-index:4}
+.table-turn-badge {position:absolute;left:0;top:3px;z-index:8;font:8px/1.2 var(--pixel);color:#ffe2a5;background:#302616;border:1px solid #b98a42;padding:3px 4px;white-space:nowrap;pointer-events:none}
+.table-seat > .combat-effect-pills {top:3px;right:0;z-index:7}
+.table-seat:has(> .can-target) > .combat-effect-pills {pointer-events:none}
+@container battle-table (max-width:620px) {.table-turn-badge{font-size:7px;padding:2px 3px}.table-seat > .combat-effect-pills{top:3px;right:0}}
 .table-monster,.table-boss-core {z-index:3}
 .battle-foe-info {position:absolute;right:-3px;top:-6px;z-index:5;width:23px;height:23px;display:grid;place-items:center;border:1px solid #c6a476;background:#18252d;color:#ffdf9c;cursor:pointer;border-radius:4px}
 .battle-foe-info:hover {background:#3a3129;color:#fff}
@@ -1152,3 +1174,65 @@
 @container battle-table (max-width:620px) {
   .table-board .boss-card > .combat-token-name {font-size:8px;}
 }
+
+/* Face-local cooldown is not a playable roll result. */
+.battle-die.recharging{opacity:.55;border-style:dashed}.battle-die.recharging small{font-size:9px;color:#e4bb83;line-height:1.2}
+
+/* Artifact-specific controls remain inside the inventory rather than covering the board. */
+.battle-inventory-item.has-relic-action{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.battle-relic-controls{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.battle-relic-controls button:disabled{opacity:.55;cursor:not-allowed}
+.battle-relic-options{display:grid;gap:5px;padding:4px 0}
+.battle-relic-options label{display:flex;align-items:center;gap:5px;flex-wrap:wrap;overflow-wrap:anywhere}
+.battle-relic-options select,.battle-relic-options input[type=number]{background:#102029;color:#eee0d0;border:1px solid #53656c;padding:3px;min-width:0;max-width:100%;font:inherit}
+.battle-relic-options input[type=number]{width:52px}
+
+/* Allied summoned figures use the existing lane layout, with a distinct outline. */
+.table-monster.allied .table-monster-card { outline: 1px solid #6abf9b; }
+.table-monster.summon-active .table-monster-card { outline: 2px solid #e6c77e; }
+.summon-label { font-size: 8px; line-height: 1; color: #86d6b3; white-space: nowrap; }
+.battle-summon-prompt { display: grid; gap: 5px; padding: 8px; border: 1px solid #6abf9b; margin: 6px 0; }
+
+/* A summon fight reserves the entire token footprint, not only the sprite.
+   Keep the HUD inside that footprint so it cannot cover another figure. */
+.table-board.with-allies {
+  --summon-hero-w:112px; --summon-hero-h:132px;
+  --summon-foe-w:108px; --summon-foe-h:134px;
+  --summon-boss-w:148px; --summon-boss-h:158px;
+}
+.table-board.with-allies.summon-compact {
+  --summon-hero-w:88px; --summon-hero-h:108px;
+  --summon-foe-w:82px; --summon-foe-h:112px;
+  --summon-boss-w:104px; --summon-boss-h:132px;
+}
+.table-board.with-allies .table-seat-card,
+.table-board.with-allies .table-monster-card,
+.table-board.with-allies .boss-card {
+  box-sizing:border-box; min-height:0; gap:2px; padding:3px 4px;
+  justify-content:center; transform:none;
+}
+.table-board.with-allies .table-seat-card {width:var(--summon-hero-w);max-width:var(--summon-hero-w);height:var(--summon-hero-h)}
+.table-board.with-allies .table-monster-card {width:var(--summon-foe-w);max-width:var(--summon-foe-w);height:var(--summon-foe-h)}
+.table-board.with-allies .boss-card {width:var(--summon-boss-w);max-width:var(--summon-boss-w);height:var(--summon-boss-h)}
+.table-board.with-allies .table-seat-sprite {width:44px;height:44px;flex:none;margin:0}
+.table-board.with-allies .table-seat .pixel-portrait.small {width:42px;height:42px}
+.table-board.with-allies .table-monster .battle-pixel {width:36px;height:36px;flex:none;margin:0}
+.table-board.with-allies .boss-card .battle-pixel {width:54px;height:54px;flex:none;margin:0}
+.table-board.with-allies .combat-token-stats {font:700 10px/1 Arial,sans-serif;max-width:100%;padding:2px 3px;gap:3px;flex-wrap:wrap;margin:0}
+.table-board.with-allies .token-interaction > .combat-token-name {font-size:8px;line-height:1.25;block-size:2.5em}
+.table-board.with-allies .summon-label {font-size:7px;line-height:1.2;white-space:normal;flex:none}
+.table-board.with-allies .table-monster-card .battle-monster-face {font-size:8px;padding:1px 3px;line-height:1;margin:0}
+.table-board.with-allies .boss-card small {max-width:100%;font-size:8px;line-height:1.2}
+.table-board.with-allies .table-monster .battle-foe-info,
+.table-board.with-allies .table-boss-core .battle-foe-info {left:auto;right:2px;top:2px;width:19px;height:19px}
+.table-board.with-allies .table-monster > .combat-effect-pills {top:2px;left:2px;right:auto;pointer-events:auto}
+.table-board.with-allies .combat-effect-pills {top:2px;left:2px;right:auto;gap:1px;max-height:62px;flex-wrap:wrap;align-content:flex-start;pointer-events:none}
+.table-board.with-allies .combat-effect-pill {font-size:8px;min-width:13px;min-height:13px;padding:1px 2px}
+.table-board.with-allies .table-seat > .combat-effect-pills {left:auto;right:2px}
+.table-board.with-allies .table-turn-badge {left:2px;top:2px}
+.table-board.with-allies .table-monster.behind .table-monster-card::before {top:2px;left:50%;font-size:6px;max-width:45%;overflow:hidden}
+.table-board.with-allies .table-monster.allied .table-monster-card {outline-offset:-1px}
+
+.table-board.with-allies .token-interaction.can-target {outline:2px dashed #f0c779;outline-offset:0}
+.table-board.with-allies .table-monster.summon-active .table-monster-card {outline:2px solid #e6c77e;outline-offset:0}
+.table-board.with-allies .table-monster:has(> .can-target) > .combat-effect-pills {pointer-events:none}

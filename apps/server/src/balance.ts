@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { HEROES, HERO_DICE, type HeroId, type DiceFace } from '@samopalka/shared';
 import { FOES, type FoeDefinition } from './foes.js';
 import { armorFor, printedFoeAction } from './effectRules.js';
+import { ARTIFACTS_C, ARTIFACTS_D, ARTIFACTS_F } from './artifacts.js';
 import { CONTENT_ROWS, defaultContent, type ContentBalance } from './balanceContent.js';
 
 export type AbilityKey = 'armor'|'dodge'|'sturdy'|'leech'|'plague'|'deathStrike'|'growth'|'decay'|'dying';
@@ -56,10 +57,27 @@ export function effectiveFoes(balance:Balance):FoeDefinition[]{return FOES.map(f
   return {...f,hp:b.hp,description,abilities:{...a}};
 });}
 export function balanceCatalogue(){return {heroes:HEROES.map(h=>({...h,faces:HERO_DICE[h.id]})),foes:FOES,abilityLabels:ABILITY_LABELS,content:CONTENT_ROWS,defaults:defaultBalance()};}
-// Only disk files with the exact old schema are migrated. PUT requests must use the new schema.
+// Only disk files with a recognized old schema are migrated. PUT requests remain strict.
+const ARTIFACTS_B_IDS = ['artifact-v4-029','artifact-v4-059','artifact-v4-096','artifact-v4-128','artifact-v4-165','artifact-v4-269'];
 export function loadBalance(input:unknown):Balance {
   const root=object(input,'Баланс');
   if(Object.keys(root).length===3&&['revision','heroes','foes'].every(k=>Object.hasOwn(root,k)))return validateBalance({...defaultContent(),...root});
+  // Recognize exact 3.4.5 (157 cards) and B (163 cards) disk schemas.
+  // Fill only the known additions; reject arbitrary missing/extra rows and invalid values.
+  if(Object.hasOwn(root,'artifacts')){
+    const rows=object(root.artifacts,'artifacts');
+    const defaults=defaultContent().artifacts;
+    const cIds=ARTIFACTS_C.map(c=>c.id);
+    const dIds=ARTIFACTS_D.map(c=>c.id);
+    const fIds=ARTIFACTS_F.map(c=>c.id);
+    for(const missingIds of [fIds.filter(id=>id!=='artifact-v4-227'),fIds,[...dIds,...fIds],[...cIds,...dIds,...fIds],[...ARTIFACTS_B_IDS,...cIds,...dIds,...fIds]]){
+      const previousIds=Object.keys(defaults).filter(id=>!missingIds.includes(id));
+      if(Object.keys(rows).length===previousIds.length&&previousIds.every(id=>Object.hasOwn(rows,id))){
+        const additions=Object.fromEntries(missingIds.map(id=>[id,defaults[id]]));
+        return validateBalance({...root,artifacts:{...rows,...additions}});
+      }
+    }
+  }
   return validateBalance(root);
 }
 export class BalanceStore {

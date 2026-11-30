@@ -37,7 +37,7 @@ export type CreateRoomData = { nickname: string; name: string; maxPlayers: numbe
 export type JoinRoomData = { nickname: string; code: string; token: string };
 
 // Starter dice from the printed hero cards. Special words are handled in later milestones.
-export type DiceFace = { kind: 'strike' | 'shield' | 'heal' | 'mana' | 'empty' | 'special'; value: number; label: string; note?: string };
+export type DiceFace = { kind: 'strike' | 'shield' | 'heal' | 'mana' | 'empty' | 'special'; value: number; label: string; note?: string; words?: string[]; blocked?: boolean };
 const face = (kind: DiceFace['kind'], value: number, label: string, note?: string): DiceFace => ({ kind, value, label, ...(note ? { note } : {}) });
 export const HERO_DICE: Record<HeroId, readonly DiceFace[]> = {
   warrior: [face('heal',2,'Лечение 2'),face('shield',2,'Щит 2'),face('strike',2,'Удар 2'),face('strike',2,'Удар 2'),face('empty',0,'Пусто'),face('empty',0,'Пусто')],
@@ -51,7 +51,7 @@ export const HERO_DICE: Record<HeroId, readonly DiceFace[]> = {
 /** Public combat data. HP values for monsters and the boss are temporary test values in 3.1. */
 export type CombatantSnapshot = {
   id: string;
-  kind: 'hero' | 'monster' | 'boss';
+  kind: 'hero' | 'monster' | 'boss' | 'ally';
   ownerId: string | null;
   name: string;
   hp: number;
@@ -77,6 +77,8 @@ export type SpellChoice = {
   targets: string[];
   available: boolean;
   reviveCount?: number;
+  /** Select up to two eligible neighbors of the main target. */
+  scatterCandidates?: Record<string,string[]>;
   cleansePoints?: number;
   cleanseAllHeroIds?: string[];
 };
@@ -86,23 +88,29 @@ export type ArtifactCard = {
   description: string;
   tier: number;
   group: string;
-  kind: 'face' | 'hp' | 'maxhp' | 'consumable' | 'buffall' | 'doubleface' | 'spell' | 'spellpassive';
+  kind: 'face' | 'hp' | 'maxhp' | 'maxmana' | 'hpmaxmana' | 'consumable' | 'buffall' | 'doubleface' | 'spell' | 'spellpassive' | 'relic';
   face?: DiceFace;
   amount?: number;
+  /** Independent empty mana capacity bonus for combined HP/mana relics. */
+  manaAmount?: number;
+  /** Independent secondary modifier for a unique relic. */
+  secondaryAmount?: number;
 };
 export type ArtifactItem = ArtifactCard & { instanceId: string; spent: boolean; faceIndex?: number };
+export type ArtifactAction={instanceId:string;kind:"use"|"target"|"face"|"cleanse";available:boolean;targets?:string[];faceIndices?:number[];amount?:number;charges?:number;count?:number};
 export type RewardDraft = { playerId: string | null; offers: ArtifactCard[]; completed: boolean; chosenIds: string[] };
 export type CampRollResult = { playerId: string; die: number; healed: number; hp: number; maxHp: number };
 export type CampRest = { pendingPlayerIds: string[]; results: CampRollResult[]; completed: boolean };
-export type PendingAction = { kind: DiceFace['kind']; value: number; label: string; faceIndex?: number };
+export type PendingAction = { kind: DiceFace['kind']; value: number; label: string; faceIndex?: number; words?: string[]; reviveCount?: number; optionalHeroIds?: string[]; automatic?: 'finte' | 'rage' | 'forced' };
 export type BattleVisual = { type: 'turn' | 'strike' | 'heal' | 'shield' | 'mana' | 'spell'; actorId?: string; targetId?: string };
 export type BattleEvent = { id: number; kind: 'system' | 'turn' | 'dice' | 'action' | 'timeout'; text: string; visual?: BattleVisual };
 export type BattleSnapshot = {
   floor: number;
   round: number;
   activePlayerId: string | null;
-  phase: 'roll' | 'choose' | 'target' | 'spell' | 'enemy' | 'rest' | 'paused' | 'finished';
+  phase: 'roll' | 'choose' | 'target' | 'spell' | 'summon' | 'enemy' | 'rest' | 'paused' | 'finished';
   canEscape?: boolean;
+  activeSummonId?: string | null;
   deadlineAt: number | null;
   serverTime: number;
   rolls: [number, number] | null;
@@ -116,10 +124,13 @@ export type BattleSnapshot = {
   campRest?: CampRest | null;
   restTransitionDeadlineAt?: number | null;
   inventories?: Record<string, ArtifactItem[]>;
+  artifactActions?: Record<string,ArtifactAction[]>;
   spells?: Record<string,SpellChoice[]>;
   spellFree?: Record<string,boolean>;
   pendingAction: PendingAction | null;
   availableTargetIds: string[];
   scatterCandidates?: Record<string,string[]>;
+  targetPowers?: Record<string,number>;
+  cleanseOptions?: Record<string,{key:string;label:string;amount:number}[]>;
   result: null | { reason: 'six_floors' | 'last_survivor' | 'party_wiped'; winnerIds: string[] };
 };

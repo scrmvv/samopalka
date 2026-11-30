@@ -23,14 +23,14 @@ test('4.1 HTTP: login, cookie authorization, CSRF, validation, conflict, logout'
     const login=await fetch(url+'login',{method:'POST',headers:json,body:JSON.stringify({password:'test-password-1234'})});assert.equal(login.status,200);
     const setCookie=login.headers.get('set-cookie')!;assert.match(setCookie,/HttpOnly; SameSite=Strict/);
     const cookie=setCookie.split(';')[0]!;const headers={...json,Cookie:cookie};
-    const get=await fetch(url+'balance',{headers:{Cookie:cookie}});assert.equal(get.status,200);assert.equal(get.headers.get('cache-control'),'no-store');const data=await get.json() as {balance:ReturnType<BalanceStore['snapshot']>};
-    const b=data.balance;b.heroes.warrior.hp=22;b.artifacts['art-013']!.faceValue=8;b.spells['hero-adept-shield2']!.cost=4;b.effects.poison!.factor=3;
+    const get=await fetch(url+'balance',{headers:{Cookie:cookie}});assert.equal(get.status,200);assert.equal(get.headers.get('cache-control'),'no-store');const data=await get.json() as {balance:ReturnType<BalanceStore['snapshot']>;content:{artifacts:{id:string}[]}};assert.equal(data.content.artifacts.length,350);assert.equal(Object.keys(data.balance.artifacts).length,350);
+    const b=data.balance;b.heroes.warrior.hp=22;b.artifacts['art-013']!.faceValue=8;b.spells['hero-adept-shield2']!.cost=4;b.effects.poison!.factor=3;b.artifacts['artifact-v4-059']!.amount=6;
     assert.equal((await fetch(url+'balance',{method:'PUT',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(b)})).status,403);
     const invalid=structuredClone(b);invalid.heroes.warrior.hp=-1;
     const invalidSpell=structuredClone(b);invalidSpell.spells['hero-adept-shield2']!.cost=0;
     assert.equal((await fetch(url+'balance',{method:'PUT',headers,body:JSON.stringify(invalidSpell)})).status,400);
     assert.equal((await fetch(url+'balance',{method:'PUT',headers,body:JSON.stringify(invalid)})).status,400);
-    assert.equal((await fetch(url+'balance',{method:'PUT',headers,body:JSON.stringify(b)})).status,200);assert.equal(notified,1);assert.equal(new BalanceStore(file).snapshot().heroes.warrior.hp,22);assert.equal(new BalanceStore(file).snapshot().artifacts['art-013']!.faceValue,8);assert.equal(new BalanceStore(file).snapshot().spells['hero-adept-shield2']!.cost,4);assert.equal(new BalanceStore(file).snapshot().effects.poison!.factor,3);
+    assert.equal((await fetch(url+'balance',{method:'PUT',headers,body:JSON.stringify(b)})).status,200);assert.equal(notified,1);assert.equal(new BalanceStore(file).snapshot().heroes.warrior.hp,22);assert.equal(new BalanceStore(file).snapshot().artifacts['art-013']!.faceValue,8);assert.equal(new BalanceStore(file).snapshot().spells['hero-adept-shield2']!.cost,4);assert.equal(new BalanceStore(file).snapshot().effects.poison!.factor,3);assert.equal(new BalanceStore(file).snapshot().artifacts['artifact-v4-059']!.amount,6);
     assert.equal((await fetch(url+'balance',{method:'PUT',headers,body:JSON.stringify(b)})).status,409);
     assert.equal((await fetch(url+'logout',{method:'POST',headers})).status,200);
     assert.equal((await fetch(url+'balance',{headers:{Cookie:cookie}})).status,401);

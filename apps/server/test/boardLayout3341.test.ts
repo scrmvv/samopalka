@@ -66,3 +66,19 @@ test('death transfers preserve distinct monster positions and remove corpses',()
   assert.equal(positions.length,2);
   assert.notDeepEqual(positions[0],positions[1]);
 });
+
+// Summoned allies add a label and current action: their full footprint must fit.
+import {summonBoardLayout,summonTokenSize} from '../../client/src/boardLayout.js';
+test('F summon arena: full cards never overlap across desktop and narrow arenas',()=>{
+  for(const width of [320,380,475,600,621,690,800,1100])for(const count of [2,3,4,5,6])for(const allyCount of [1,2,4,8]){
+    const players=Array.from({length:count},(_,i)=>`p${i}`);
+    const monsters=[...Array.from({length:allyCount},(_,i)=>({ownerId:players[i%count]!,allied:true})),...players.map(ownerId=>({ownerId})),{ownerId:'p0'},{ownerId:'p0',behind:true}];
+    const l=summonBoardLayout(monsters,players,width),u=summonTokenSize(width);
+    const rect=(p:{left:string;top:string},d:{width:number;height:number})=>({x:parseFloat(p.left)*width/100,y:parseFloat(p.top)*l.height/100,...d});
+    const all=[...l.seats.map(p=>rect(p,u.hero)),{x:width/2,y:l.height/2,...u.boss},...l.positions.map(p=>rect(p,u.monster))];
+    for(const [i,a] of all.entries()){
+      assert.ok(a.x-a.width/2>=-.01&&a.x+a.width/2<=width+.01&&a.y-a.height/2>=-.01&&a.y+a.height/2<=l.height+.01,`bounds ${width}/${count}/${allyCount}/${i}`);
+      for(let j=0;j<i;j++)assert.ok(!collision(a,all[j]!,0),`overlap ${width}/${count}/${allyCount}/${i}/${j}`);
+    }
+  }
+});

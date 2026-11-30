@@ -130,7 +130,7 @@ test('3.4.4: smoke cast each of 54 spreadsheet spells, validating server target 
       const option=game.snapshot().spells!.a!.find(x=>x.id===current.id)!;
       assert.ok(option.available,`${card.id}: ${option.description} should be castable`);
       const targetId=option.targets.find(x=>x==='b')??option.targets.find(x=>x.startsWith('monster:'))??option.targets[0];
-      assert.doesNotThrow(()=>game.castSpell('a',option.id,targetId),card.id);
+      assert.doesNotThrow(()=>game.castSpell('a',option.id,targetId,false,undefined,targetId?option.scatterCandidates?.[targetId]?.slice(0,2):undefined),card.id);
     }
   }
 });

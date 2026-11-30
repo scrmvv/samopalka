@@ -1,0 +1,5538 @@
+{
+  "base": "3.4.5 + Stage 4",
+  "source": "Самопалка 4.0(1).xlsx",
+  "sourceSha256": "03a8517f0e64963d52cc712505b92b51cea8128fa143bec98bdc46bfd7c7b420",
+  "matching": "group+tier+normalized description; only whitespace/punctuation/case, ё/е, Дальнобойность/Дальность; one-to-one",
+  "artifacts": [
+    {
+      "row": 8,
+      "description": "1 мана: СамоЛечение, 2; один раз за ход",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-008",
+      "runtimeId": "spellcard-009",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-009"
+      ]
+    },
+    {
+      "row": 9,
+      "description": "1 мана: СамоУсиление, 1; один раз за ход",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-009",
+      "runtimeId": "spellcard-010",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить снятие/взаимную отмену со Слабостью.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-010"
+      ]
+    },
+    {
+      "row": 10,
+      "description": "1 мана: Удар, Яд, Слабость, 1; один раз за ход",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-010",
+      "runtimeId": "spellcard-011",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-011"
+      ]
+    },
+    {
+      "row": 11,
+      "description": "Добавляет всем сторонам \"Буйство, Боль\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-011",
+      "runtimeId": "artifact-v4-011",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 12,
+      "description": "Заменяет сторону на \"Удар, 2\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-012",
+      "runtimeId": "art-013",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 13,
+      "description": "Заменяет сторону на \"Удар, 5\". Сбросьте артефакт, если вас убили",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-013",
+      "runtimeId": "artifact-v4-013",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 14,
+      "description": "Заменяет сторону на \"Удар, Боль, 3\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-014",
+      "runtimeId": "art-015",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 15,
+      "description": "Заменяет сторону на \"Удар, Все, 1\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-015",
+      "runtimeId": "artifact-v4-015",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 16,
+      "description": "Заменяет сторону на \"Удар, Гниение, 3\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-016",
+      "runtimeId": "art-017",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 17,
+      "description": "Заменяет сторону на \"Удар, Издыхание, 1\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-017",
+      "runtimeId": "artifact-v4-017",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 18,
+      "description": "Заменяет сторону на \"Удар, Милость, 1\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-018",
+      "runtimeId": "artifact-v4-018",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 19,
+      "description": "Заменяет сторону на \"Удар, СамоЩит, 1\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-019",
+      "runtimeId": "art-020",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 20,
+      "description": "Заменяет сторону на \"Удар, Слабость, 1\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-020",
+      "runtimeId": "art-021",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 21,
+      "description": "Заменяет сторону на \"Удар, Упреждение, 1\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-021",
+      "runtimeId": "artifact-v4-021",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 22,
+      "description": "Заменяет сторону на \"Удар, Финт, 1\"",
+      "group": "Воин",
+      "tier": 1,
+      "sourceKey": "v4-row-022",
+      "runtimeId": "artifact-v4-022",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 23,
+      "description": "1 мана: Насмешка, Дальнобойность",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-023",
+      "runtimeId": "spellcard-024",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить доступные цели и исключение босса.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-024"
+      ]
+    },
+    {
+      "row": 24,
+      "description": "1 мана: Удар, Сталь, 0; один раз за ход",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-024",
+      "runtimeId": "spellcard-025",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Формула +1 за единицу щита — принята в 3.4.5, требует подтверждения.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-025"
+      ]
+    },
+    {
+      "row": 25,
+      "description": "Даёт вам \"Лечение, 1\" за каждое произнесенное на столе заклинание",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-025",
+      "runtimeId": "spellpassive-026",
+      "kind": "spellpassive",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ]
+    },
+    {
+      "row": 26,
+      "description": "Даёт вам иммунитет к \"Тяжести\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-026",
+      "runtimeId": "artifact-v4-026",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 27,
+      "description": "Заменяет сторону на \"Лечение, Щит, 1\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-027",
+      "runtimeId": "art-088",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 28,
+      "description": "Заменяет сторону на \"Оглушение\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-028",
+      "runtimeId": "artifact-v4-028",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 29,
+      "description": "Заменяет сторону на \"СамоЩит 2; Насмешка, Дальнобойность\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-029",
+      "runtimeId": "artifact-v4-029",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Добавлено в Artifacts B; автоматические проверки применения, баланса и наград. Ручная приёмка ожидается."
+      ]
+    },
+    {
+      "row": 30,
+      "description": "Заменяет сторону на \"Удар, Сталь, 1\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-030",
+      "runtimeId": "artifact-v4-030",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 31,
+      "description": "Заменяет сторону на \"Щит, 2\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-031",
+      "runtimeId": "art-092",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 32,
+      "description": "Заменяет сторону на \"Щит, Боль, 3\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-032",
+      "runtimeId": "art-093",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 33,
+      "description": "Заменяет сторону на \"Щит, Гниение, 3\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-033",
+      "runtimeId": "art-094",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 34,
+      "description": "Заменяет сторону на \"Щит, Лечение, Упреждение, 1\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-034",
+      "runtimeId": "artifact-v4-034",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 35,
+      "description": "Заменяет сторону на \"Щит, Мана, 1\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-035",
+      "runtimeId": "art-096",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 36,
+      "description": "Заменяет сторону на \"Щит, Финт, 1\"",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-036",
+      "runtimeId": "artifact-v4-036",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 37,
+      "description": "Примените \"Удар, 1\" в ответ по каждому, кто вас атакует",
+      "group": "Защ",
+      "tier": 1,
+      "sourceKey": "v4-row-037",
+      "runtimeId": "artifact-v4-037",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 38,
+      "description": "1 мана: Лечение, Боль, 2",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-038",
+      "runtimeId": "spellcard-039",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-039"
+      ]
+    },
+    {
+      "row": 39,
+      "description": "2 маны: Усиление, 1; один раз за ход",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-039",
+      "runtimeId": "spellcard-040",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить снятие/взаимную отмену со Слабостью.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-040"
+      ]
+    },
+    {
+      "row": 40,
+      "description": "Даёт вам \"Мана, 2\" за каждого погибшего героя",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-040",
+      "runtimeId": "artifact-v4-040",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 41,
+      "description": "Заменяет сторону на \"Лечение, 2\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-041",
+      "runtimeId": "art-162",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 42,
+      "description": "Заменяет сторону на \"Лечение, Все раненые, 2\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-042",
+      "runtimeId": "artifact-v4-042",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 43,
+      "description": "Заменяет сторону на \"Лечение, Гниение, 3\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-043",
+      "runtimeId": "art-164",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 44,
+      "description": "Заменяет сторону на \"Лечение, Мана, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-044",
+      "runtimeId": "art-165",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 45,
+      "description": "Заменяет сторону на \"Лечение, Очищение, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-045",
+      "runtimeId": "art-166",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней."
+      ]
+    },
+    {
+      "row": 46,
+      "description": "Заменяет сторону на \"Лечение, Разброс, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-046",
+      "runtimeId": "art-167",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 47,
+      "description": "Заменяет сторону на \"Лечение, Скорбь, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-047",
+      "runtimeId": "artifact-v4-047",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 48,
+      "description": "Заменяет сторону на \"Лечение, Финт, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-048",
+      "runtimeId": "artifact-v4-048",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 49,
+      "description": "Заменяет сторону на \"Лечение, Яд, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-049",
+      "runtimeId": "art-170",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 50,
+      "description": "Заменяет сторону на \"Уворот, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-050",
+      "runtimeId": "artifact-v4-050",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 51,
+      "description": "Заменяет сторону на \"Удар, СамоЛечение, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-051",
+      "runtimeId": "art-172",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 52,
+      "description": "Когда вы применяете \"Лечение\", то за каждую избыточную единицу \"Лечения\" можете применить \"Удар, 1\"",
+      "group": "Леч",
+      "tier": 1,
+      "sourceKey": "v4-row-052",
+      "runtimeId": "artifact-v4-052",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 53,
+      "description": "1 мана: Казнь, Дальнобойность, 1; получите 3 маны за уничтожение цели; один раз за ход",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-053",
+      "runtimeId": "spellcard-054",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Artifacts E: Казнь заклинанием, как гранью, игнорирует Бессмертие и Щит при допустимом HP; трактовку Бессмертия подтвердить.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-054"
+      ]
+    },
+    {
+      "row": 54,
+      "description": "1 мана: Удар, 3; Боль, 2",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-054",
+      "runtimeId": "spellcard-055",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-055"
+      ]
+    },
+    {
+      "row": 55,
+      "description": "1 мана: Удар, Все, 1",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-055",
+      "runtimeId": "spellcard-056",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-056"
+      ]
+    },
+    {
+      "row": 56,
+      "description": "Даёт вам \"Лечение, 1\" в конце вашего хода за каждую избыточную единицу \"Маны\" ",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-056",
+      "runtimeId": "artifact-v4-056",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 57,
+      "description": "Даёт вам \"Мана, 1\" в начале каждого вашего хода. -2 к максимальному запасу маны",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-057",
+      "runtimeId": "artifact-v4-057",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 58,
+      "description": "Даёт вам \"Мана, 1\", если у вас нет маны в начале вашего хода",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-058",
+      "runtimeId": "artifact-v4-058",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 59,
+      "description": "Даёт вам 1 пустую единицу маны",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-059",
+      "runtimeId": "artifact-v4-059",
+      "kind": "maxmana",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Добавлено в Artifacts B; автоматические проверки применения, баланса и наград. Ручная приёмка ожидается."
+      ]
+    },
+    {
+      "row": 60,
+      "description": "Заменяет сторону на \"Мана, 2\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-060",
+      "runtimeId": "art-241",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 61,
+      "description": "Заменяет сторону на \"Мана, Боль, 3\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-061",
+      "runtimeId": "art-242",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 62,
+      "description": "Заменяет сторону на \"Мана, Гниение, 3\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-062",
+      "runtimeId": "art-243",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 63,
+      "description": "Заменяет сторону на \"Мана, Издыхание, 1\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-063",
+      "runtimeId": "artifact-v4-063",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 64,
+      "description": "Заменяет сторону на \"Мана, Скорбь, 1\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-064",
+      "runtimeId": "artifact-v4-064",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 65,
+      "description": "Заменяет сторону на \"Мана, Финт, 1\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-065",
+      "runtimeId": "artifact-v4-065",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 66,
+      "description": "Заменяет сторону на \"Мана, Энергия, 0\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-066",
+      "runtimeId": "artifact-v4-066",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 67,
+      "description": "Заменяет сторону на \"Удар, Мана, 1\"",
+      "group": "Маг",
+      "tier": 1,
+      "sourceKey": "v4-row-067",
+      "runtimeId": "art-248",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 68,
+      "description": "Даёт вам 2 полных единиц здоровья",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-068",
+      "runtimeId": "art-309",
+      "kind": "hp",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 69,
+      "description": "Даёт вам 2 пустые единицы здоровья. Применение \"Лечения\" по вам лечит вас дополнительно на 2 единицы здоровья ",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-069",
+      "runtimeId": "artifact-v4-069",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 70,
+      "description": "Даёт вам 6 пустых единиц здоровья",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-070",
+      "runtimeId": "art-311",
+      "kind": "maxhp",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 71,
+      "description": "Даёт вам иммунитет к \"Перезарядке\"",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-071",
+      "runtimeId": "artifact-v4-071",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 72,
+      "description": "Даёт вам иммунитет к \"Яду\"",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-072",
+      "runtimeId": "artifact-v4-072",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 73,
+      "description": "Добавляет всем сторонам +1 к значению стороны, но бросок кубика -1",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-073",
+      "runtimeId": "artifact-v4-073",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 74,
+      "description": "Заменяет сторону на \"Удар, СамоЛечение, СамоЩит, Мана, Скорбь, 0\"",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-074",
+      "runtimeId": "artifact-v4-074",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 75,
+      "description": "Между локациями всегда восстанавливайте полное здоровье",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-075",
+      "runtimeId": "artifact-v4-075",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 76,
+      "description": "Можете восстановить себе 5 единиц здоровья в свой ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-076",
+      "runtimeId": "art-317",
+      "kind": "consumable",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 77,
+      "description": "Можете восстановить себе 5 единиц маны в свой ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 1,
+      "sourceKey": "v4-row-077",
+      "runtimeId": "artifact-v4-077",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 78,
+      "description": "Заменяет сторону на \"Казнь, 3\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-078",
+      "runtimeId": "artifact-v4-078",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 79,
+      "description": "Заменяет сторону на \"Удар, 3\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-079",
+      "runtimeId": "art-025",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 80,
+      "description": "Заменяет сторону на \"Удар, Боль, 4\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-080",
+      "runtimeId": "art-026",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 81,
+      "description": "Заменяет сторону на \"Удар, Буйство, 2\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-081",
+      "runtimeId": "artifact-v4-081",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 82,
+      "description": "Заменяет сторону на \"Удар, Гниение, 4\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-082",
+      "runtimeId": "art-028",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 83,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, 2\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-083",
+      "runtimeId": "art-029",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 84,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Перезарядка, 3\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-084",
+      "runtimeId": "artifact-v4-084",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 85,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Финт, 1\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-085",
+      "runtimeId": "artifact-v4-085",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 86,
+      "description": "Заменяет сторону на \"Удар, Издыхание, 2\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-086",
+      "runtimeId": "artifact-v4-086",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 87,
+      "description": "Заменяет сторону на \"Удар, Кровожадность, 0\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-087",
+      "runtimeId": "artifact-v4-087",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 88,
+      "description": "Заменяет сторону на \"Удар, Милость, 2\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-088",
+      "runtimeId": "artifact-v4-088",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 89,
+      "description": "Заменяет сторону на \"Удар, Разброс, 1\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-089",
+      "runtimeId": "art-035",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 90,
+      "description": "Заменяет сторону на \"Удар, Рост, 1\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-090",
+      "runtimeId": "art-036",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 91,
+      "description": "Заменяет сторону на \"Удар, Яд, 1\"",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-091",
+      "runtimeId": "art-037",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 92,
+      "description": "Можете добавить \"Буйство\" всем сторонам на один ход. Эффект спадает в конце вашего хода. Затем сбросьте этот артефакт",
+      "group": "Воин",
+      "tier": 2,
+      "sourceKey": "v4-row-092",
+      "runtimeId": "artifact-v4-092",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 93,
+      "description": "1 мана: Щит, Усиление, 1; один раз за ход",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-093",
+      "runtimeId": "spellcard-094",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить снятие/взаимную отмену со Слабостью.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-094"
+      ]
+    },
+    {
+      "row": 94,
+      "description": "2 маны: Щит, Очищение, 2",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-094",
+      "runtimeId": "spellcard-095",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-095"
+      ]
+    },
+    {
+      "row": 95,
+      "description": "Даёт вам \"Щит, 1\" в начале каждого вашего хода",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-095",
+      "runtimeId": "artifact-v4-095",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 96,
+      "description": "Заменяет сторону на \"СамоЩит 3; Насмешка, Дальнобойность\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-096",
+      "runtimeId": "artifact-v4-096",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Добавлено в Artifacts B; автоматические проверки применения, баланса и наград. Ручная приёмка ожидается."
+      ]
+    },
+    {
+      "row": 97,
+      "description": "Заменяет сторону на \"Удар, Тяжесть, 4\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-097",
+      "runtimeId": "artifact-v4-097",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 98,
+      "description": "Заменяет сторону на \"Щит, 3\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-098",
+      "runtimeId": "art-104",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 99,
+      "description": "Заменяет сторону на \"Щит, Гниение, 4\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-099",
+      "runtimeId": "art-105",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 100,
+      "description": "Заменяет сторону на \"Щит, Дальнобойность, 2\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-100",
+      "runtimeId": "art-106",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 101,
+      "description": "Заменяет сторону на \"Щит, Кровожадность, 0\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-101",
+      "runtimeId": "artifact-v4-101",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 102,
+      "description": "Заменяет сторону на \"Щит, Милость, 2\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-102",
+      "runtimeId": "artifact-v4-102",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 103,
+      "description": "Заменяет сторону на \"Щит, Очищение, 2\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-103",
+      "runtimeId": "art-109",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней."
+      ]
+    },
+    {
+      "row": 104,
+      "description": "Заменяет сторону на \"Щит, Разброс, 1\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-104",
+      "runtimeId": "art-110",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 105,
+      "description": "Заменяет сторону на \"Щит, Рост, 1\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-105",
+      "runtimeId": "art-111",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 106,
+      "description": "Заменяет сторону на \"Щит, Сталь, 2\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-106",
+      "runtimeId": "artifact-v4-106",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 107,
+      "description": "Заменяет сторону на \"Щит, Эго, 2\"",
+      "group": "Защ",
+      "tier": 2,
+      "sourceKey": "v4-row-107",
+      "runtimeId": "artifact-v4-107",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 108,
+      "description": "1 мана: Лечение, 1 или Удар, 1",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-108",
+      "runtimeId": "spellcard-109",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-109",
+        "spell-spellcard-109-strike"
+      ]
+    },
+    {
+      "row": 109,
+      "description": "2 маны: Лечение, Все герои, 1",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-109",
+      "runtimeId": "spellcard-110",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-110"
+      ]
+    },
+    {
+      "row": 110,
+      "description": "2 маны: Лечение, Очищение, 2",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-110",
+      "runtimeId": "spellcard-111",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-111"
+      ]
+    },
+    {
+      "row": 111,
+      "description": "3 маны: Лечение, Жир, 4",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-111",
+      "runtimeId": "spellcard-112",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Лечение происходит до увеличения maxHP; нет отдельного сброса Жира при смерти.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-112"
+      ]
+    },
+    {
+      "row": 112,
+      "description": "Заменяет сторону на \"Лечение, 3\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-112",
+      "runtimeId": "art-178",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 113,
+      "description": "Заменяет сторону на \"Лечение, Жир, 2\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-113",
+      "runtimeId": "artifact-v4-113",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 114,
+      "description": "Заменяет сторону на \"Лечение, Все герои, 1\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-114",
+      "runtimeId": "artifact-v4-114",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 115,
+      "description": "Заменяет сторону на \"Лечение, Гниение, 4\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-115",
+      "runtimeId": "art-181",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 116,
+      "description": "Заменяет сторону на \"Лечение, Дальнобойность, 2\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-116",
+      "runtimeId": "art-182",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 117,
+      "description": "Заменяет сторону на \"Лечение, Милость, 2\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-117",
+      "runtimeId": "artifact-v4-117",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 118,
+      "description": "Заменяет сторону на \"Лечение, Очищение, 2\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-118",
+      "runtimeId": "art-184",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней."
+      ]
+    },
+    {
+      "row": 119,
+      "description": "Заменяет сторону на \"Лечение, Рост, 1\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-119",
+      "runtimeId": "art-185",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 120,
+      "description": "Заменяет сторону на \"Лечение, Эго, 2\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-120",
+      "runtimeId": "artifact-v4-120",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 121,
+      "description": "Заменяет сторону на \"Уворот, СамоУворот, 1\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-121",
+      "runtimeId": "artifact-v4-121",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 122,
+      "description": "Когда вы применяете \"Лечение\", то за каждую избыточную единицу \"Лечения\" можете применить \"Мана, 1\"",
+      "group": "Леч",
+      "tier": 2,
+      "sourceKey": "v4-row-122",
+      "runtimeId": "artifact-v4-122",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 123,
+      "description": "2 маны: Удар, Все раненые, 2",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-123",
+      "runtimeId": "spellcard-124",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-124"
+      ]
+    },
+    {
+      "row": 124,
+      "description": "2 маны: Удар, Слабость, 1",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-124",
+      "runtimeId": "spellcard-125",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-125"
+      ]
+    },
+    {
+      "row": 125,
+      "description": "2 маны: Цель получает \"Боль\" ко всем сторонам на 1 ход",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-125",
+      "runtimeId": "spellcard-126",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Временная Боль реализована через Паралич, проверить отображение и срок.",
+        "Временная Боль представлена статусом paralysis, а не словом на гранях.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-126"
+      ]
+    },
+    {
+      "row": 126,
+      "description": "3 маны: Казнь, Дальнобойность, 4",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-126",
+      "runtimeId": "spellcard-127",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Artifacts E: Казнь заклинанием, как гранью, игнорирует Бессмертие и Щит при допустимом HP; трактовку Бессмертия подтвердить.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-127"
+      ]
+    },
+    {
+      "row": 127,
+      "description": "3 маны: Удар, Все монстры, 1",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-127",
+      "runtimeId": "spellcard-128",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Нельзя дополнительно выбрать героев, хотя словарь это разрешает.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-128"
+      ]
+    },
+    {
+      "row": 128,
+      "description": "Даёт вам 2 пустых единиц маны",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-128",
+      "runtimeId": "artifact-v4-128",
+      "kind": "maxmana",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Добавлено в Artifacts B; автоматические проверки применения, баланса и наград. Ручная приёмка ожидается."
+      ]
+    },
+    {
+      "row": 129,
+      "description": "Заменяет сторону на \"Мана, 3\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-129",
+      "runtimeId": "art-255",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 130,
+      "description": "Заменяет сторону на \"Мана, Боль, 4\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-130",
+      "runtimeId": "art-256",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 131,
+      "description": "Заменяет сторону на \"Мана, Гниение, 4\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-131",
+      "runtimeId": "art-257",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Гниение грани хранится отдельно от статусов; Очищение не снимает запись decayedFaces."
+      ]
+    },
+    {
+      "row": 132,
+      "description": "Заменяет сторону на \"Мана, Издыхание, 2\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-132",
+      "runtimeId": "artifact-v4-132",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 133,
+      "description": "Заменяет сторону на \"Мана, Кровожадность, 0\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-133",
+      "runtimeId": "artifact-v4-133",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 134,
+      "description": "Заменяет сторону на \"Мана, Энергия, 1\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-134",
+      "runtimeId": "artifact-v4-134",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 135,
+      "description": "Заменяет сторону на \"Удар, Энергия, 1\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-135",
+      "runtimeId": "artifact-v4-135",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 136,
+      "description": "Заменяет сторону на \"Щит, Энергия, 1\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-136",
+      "runtimeId": "artifact-v4-136",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 137,
+      "description": "После каждого произнесенного вами заклинания, можете применить \"Удар, 1\"",
+      "group": "Маг",
+      "tier": 2,
+      "sourceKey": "v4-row-137",
+      "runtimeId": "spellpassive-138",
+      "kind": "spellpassive",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очередь реакций — Set, несколько заклинаний подряд могут схлопнуть несколько прав на Удар в одно.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ]
+    },
+    {
+      "row": 138,
+      "description": "Даёт вам 1 пустую единицу здоровья, после каждой потери здоровья от \"Удара\"",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-138",
+      "runtimeId": "artifact-v4-138",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 139,
+      "description": "Можете бросить кубик в 3 раз, но вы обязаны воспользоваться выпавшим эффектом",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-139",
+      "runtimeId": "artifact-v4-139",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 140,
+      "description": "Добавляет всем сторонам \"Финт, Перезарядка\"",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-140",
+      "runtimeId": "artifact-v4-140",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 141,
+      "description": "Добавляет всем сторонам +1 к значению стороны за каждый \"Яд\" на вас.",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-141",
+      "runtimeId": "artifact-v4-141",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 142,
+      "description": "Добавляет всем сторонам +1 к значению стороны на 6 этаже",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-142",
+      "runtimeId": "artifact-v4-142",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 143,
+      "description": "Заменяет сторону на \"Лечение, Усиление, 1\"",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-143",
+      "runtimeId": "artifact-v4-143",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 144,
+      "description": "Можете добавить \"Самолечение\" всем сторонам на один ход. Эффект спадает в конце вашего хода. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-144",
+      "runtimeId": "artifact-v4-144",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 145,
+      "description": "Можете призвать перед собой монстра с 1 этажа. Он будет принимать на себя урон по вам. А также бить выбранную вами цель в ваш ход.",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-145",
+      "runtimeId": "artifact-v4-145",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "F",
+      "notes": [
+        "Правила призыва уточнены заказчиком 30.11; одноразовый союзный монстр, отдельный ход перед владельцем."
+      ]
+    },
+    {
+      "row": 146,
+      "description": "Можете применить \"СамоОчищение, 20\" в свой ход. Затем сбросьте этот артефакт.",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-146",
+      "runtimeId": "artifact-v4-146",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 147,
+      "description": "Можете применить \"СамоРегенерация, 1\" в свой ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 2,
+      "sourceKey": "v4-row-147",
+      "runtimeId": "artifact-v4-147",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 148,
+      "description": "Заменяет сторону на \"Казнь, 4\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-148",
+      "runtimeId": "artifact-v4-148",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 149,
+      "description": "Заменяет сторону на \"Удар, 4\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-149",
+      "runtimeId": "art-040",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 150,
+      "description": "Заменяет сторону на \"Удар, Все монстры, 1\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-150",
+      "runtimeId": "artifact-v4-150",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 151,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, 3\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-151",
+      "runtimeId": "art-042",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 152,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Перезарядка, 4\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-152",
+      "runtimeId": "artifact-v4-152",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 153,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Разброс, 1\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-153",
+      "runtimeId": "art-044",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 154,
+      "description": "Заменяет сторону на \"Удар, Издыхание, 3\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-154",
+      "runtimeId": "artifact-v4-154",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 155,
+      "description": "Заменяет сторону на \"Удар, Милость, 3\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-155",
+      "runtimeId": "artifact-v4-155",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 156,
+      "description": "Заменяет сторону на \"Удар, Разброс, 2\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-156",
+      "runtimeId": "art-047",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 157,
+      "description": "Заменяет сторону на \"Удар, Рост, 2\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-157",
+      "runtimeId": "art-048",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 158,
+      "description": "Заменяет сторону на \"Удар, СамоЩит, 2\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-158",
+      "runtimeId": "art-049",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 159,
+      "description": "Заменяет сторону на \"Удар, Слабость, 2\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-159",
+      "runtimeId": "art-050",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 160,
+      "description": "Заменяет сторону на \"Удар, Упреждение, 2\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-160",
+      "runtimeId": "artifact-v4-160",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 161,
+      "description": "Заменяет сторону на \"Удар, Финт, 2\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-161",
+      "runtimeId": "artifact-v4-161",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 162,
+      "description": "Заменяет сторону на \"Удар, Яд, Слабость, 1\"",
+      "group": "Воин",
+      "tier": 3,
+      "sourceKey": "v4-row-162",
+      "runtimeId": "art-053",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 163,
+      "description": "3 маны: Щит, 6",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-163",
+      "runtimeId": "spellcard-164",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-164"
+      ]
+    },
+    {
+      "row": 164,
+      "description": "Заменяет сторону на \"Лечение, Щит, 2\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-164",
+      "runtimeId": "art-115",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 165,
+      "description": "Заменяет сторону на \"СамоЩит, 4; Насмешка, Дальнобойность\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-165",
+      "runtimeId": "artifact-v4-165",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Добавлено в Artifacts B; автоматические проверки применения, баланса и наград. Ручная приёмка ожидается."
+      ]
+    },
+    {
+      "row": 166,
+      "description": "Заменяет сторону на \"Удар, Сталь, 2\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-166",
+      "runtimeId": "artifact-v4-166",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 167,
+      "description": "Заменяет сторону на \"Щит, 4\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-167",
+      "runtimeId": "art-118",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 168,
+      "description": "Заменяет сторону на \"Щит, Все герои, 1\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-168",
+      "runtimeId": "artifact-v4-168",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 169,
+      "description": "Заменяет сторону на \"Щит, Дальнобойность, 3\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-169",
+      "runtimeId": "art-120",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 170,
+      "description": "Заменяет сторону на \"Щит, Мана, 2\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-170",
+      "runtimeId": "art-121",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 171,
+      "description": "Заменяет сторону на \"Щит, Милость, 3\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-171",
+      "runtimeId": "artifact-v4-171",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 172,
+      "description": "Заменяет сторону на \"Щит, Очищение, 3\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-172",
+      "runtimeId": "art-123",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней."
+      ]
+    },
+    {
+      "row": 173,
+      "description": "Заменяет сторону на \"Щит, Разброс, 2\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-173",
+      "runtimeId": "art-124",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 174,
+      "description": "Заменяет сторону на \"Щит, Рост, 2\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-174",
+      "runtimeId": "art-125",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 175,
+      "description": "Заменяет сторону на \"Щит, Финт, 2\"",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-175",
+      "runtimeId": "artifact-v4-175",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 176,
+      "description": "Примените \"Удар, 2\" в ответ по каждому, кто вас атакует",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-176",
+      "runtimeId": "artifact-v4-176",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 177,
+      "description": "Примените \"Удар, СамоЛечение, 1\" в ответ по каждому, кто вас атакует",
+      "group": "Защ",
+      "tier": 3,
+      "sourceKey": "v4-row-177",
+      "runtimeId": "artifact-v4-177",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 178,
+      "description": "2 маны: Все герои получают \"Самолечение\" на все стороны на 1 ход",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-178",
+      "runtimeId": "spellcard-179",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-179"
+      ]
+    },
+    {
+      "row": 179,
+      "description": "2 маны: Лечение, Щит, Разброс, 1",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-179",
+      "runtimeId": "spellcard-180",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Artifacts E: ручной Разброс; сервер проверяет число, уникальность и соседство целей до оплаты.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-180"
+      ]
+    },
+    {
+      "row": 180,
+      "description": "3 маны: Лечение, 3. 2 маны за второе применение. 1 мана за третье и последующие применения. Стоимость сбрасывается на следующий ход",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-180",
+      "runtimeId": "spellcard-181",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-181"
+      ]
+    },
+    {
+      "row": 181,
+      "description": "Заменяет сторону на \"Лечение, 4\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-181",
+      "runtimeId": "art-192",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 182,
+      "description": "Заменяет сторону на \"Лечение, Жир, 3\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-182",
+      "runtimeId": "artifact-v4-182",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 183,
+      "description": "Заменяет сторону на \"Лечение, Дальнобойность, 3\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-183",
+      "runtimeId": "art-194",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 184,
+      "description": "Заменяет сторону на \"Лечение, Мана, 2\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-184",
+      "runtimeId": "art-195",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 185,
+      "description": "Заменяет сторону на \"Лечение, Милость, 3\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-185",
+      "runtimeId": "artifact-v4-185",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 186,
+      "description": "Заменяет сторону на \"Лечение, Очищение, 3\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-186",
+      "runtimeId": "art-197",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней."
+      ]
+    },
+    {
+      "row": 187,
+      "description": "Заменяет сторону на \"Лечение, Разброс, 2\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-187",
+      "runtimeId": "art-198",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 188,
+      "description": "Заменяет сторону на \"Лечение, Регенерация, 1\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-188",
+      "runtimeId": "artifact-v4-188",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 189,
+      "description": "Заменяет сторону на \"Лечение, Рост, 3\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-189",
+      "runtimeId": "art-200",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 190,
+      "description": "Заменяет сторону на \"Лечение, Финт, 2\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-190",
+      "runtimeId": "artifact-v4-190",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 191,
+      "description": "Заменяет сторону на \"Уворот, 2\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-191",
+      "runtimeId": "artifact-v4-191",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 192,
+      "description": "Заменяет сторону на \"Удар, СамоЛечение, 2\"",
+      "group": "Леч",
+      "tier": 3,
+      "sourceKey": "v4-row-192",
+      "runtimeId": "art-203",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 193,
+      "description": "2 маны: Удар, Дальнобойность, Упреждение, 2",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-193",
+      "runtimeId": "spellcard-194",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-194"
+      ]
+    },
+    {
+      "row": 194,
+      "description": "3 маны: Получите 4 маны в следующем ходу",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-194",
+      "runtimeId": "spellcard-195",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-195"
+      ]
+    },
+    {
+      "row": 195,
+      "description": "3 маны: Удар, Разброс, 2",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-195",
+      "runtimeId": "spellcard-196",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Artifacts E: ручной Разброс; сервер проверяет число, уникальность и соседство целей до оплаты.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-196"
+      ]
+    },
+    {
+      "row": 196,
+      "description": "3 маны: Удар, Разброс, Слабость, 1",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-196",
+      "runtimeId": "spellcard-197",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Artifacts E: ручной Разброс; сервер проверяет число, уникальность и соседство целей до оплаты.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-197"
+      ]
+    },
+    {
+      "row": 197,
+      "description": "4 маны: Удар, Все монстры, 1; Щит, Все герои, 1",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-197",
+      "runtimeId": "spellcard-198",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Нельзя дополнительно выбрать героев, хотя словарь это разрешает.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-198"
+      ]
+    },
+    {
+      "row": 198,
+      "description": "4 маны: Удар, Дальнобойность, 6",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-198",
+      "runtimeId": "spellcard-199",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-199"
+      ]
+    },
+    {
+      "row": 199,
+      "description": "Даёт вам \"Мана, 1\" в начале каждого вашего хода.",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-199",
+      "runtimeId": "artifact-v4-199",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 200,
+      "description": "Заменяет сторону на \"Мана, 4\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-200",
+      "runtimeId": "art-271",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 201,
+      "description": "Заменяет сторону на \"Мана, Издыхание, 3\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-201",
+      "runtimeId": "artifact-v4-201",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 202,
+      "description": "Заменяет сторону на \"Мана, Рост, 1\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-202",
+      "runtimeId": "art-273",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 203,
+      "description": "Заменяет сторону на \"Мана, Скорбь, 3\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-203",
+      "runtimeId": "artifact-v4-203",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 204,
+      "description": "Заменяет сторону на \"Мана, Финт, 2\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-204",
+      "runtimeId": "artifact-v4-204",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 205,
+      "description": "Заменяет сторону на \"Удар, Мана, 2\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-205",
+      "runtimeId": "art-276",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 206,
+      "description": "Заменяет сторону на \"Удар, Энергия, 3\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-206",
+      "runtimeId": "artifact-v4-206",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 207,
+      "description": "Заменяет сторону на \"Щит, Энергия, 3\"",
+      "group": "Маг",
+      "tier": 3,
+      "sourceKey": "v4-row-207",
+      "runtimeId": "artifact-v4-207",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 208,
+      "description": "Можете применить \"Мана, Все герои, 2\" в свой ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-208",
+      "runtimeId": "artifact-v4-208",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 209,
+      "description": "Даёт вам 4 полных единиц здоровья",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-209",
+      "runtimeId": "art-330",
+      "kind": "hp",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 210,
+      "description": "Даёт вам иммунитет к \"Боли\"",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-210",
+      "runtimeId": "artifact-v4-210",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 211,
+      "description": "Даёт вам иммунитет к \"Гниению\"",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-211",
+      "runtimeId": "artifact-v4-211",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 212,
+      "description": "Значения всех сторон =3 до конца игры",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-212",
+      "runtimeId": "artifact-v4-212",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 213,
+      "description": "Можете вместо броска кубика, выбрать нужную сторону кубика в свой ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-213",
+      "runtimeId": "artifact-v4-213",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 214,
+      "description": "Можете применить \"СамоУсиление\" в свой ход. Эффект спадает в конце вашего хода. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-214",
+      "runtimeId": "artifact-v4-214",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 215,
+      "description": "Примените \"Лечение, 2\" в каждый момент игры, когда у вас ровно 2 единицы здоровья",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-215",
+      "runtimeId": "artifact-v4-215",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 216,
+      "description": "Примените \"СамоЛечение, 4\" за каждого погибшего героя",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-216",
+      "runtimeId": "artifact-v4-216",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 217,
+      "description": "Примените \"СамоУсиление, 1\" в начале вашего первого хода на этаже",
+      "group": "Унив",
+      "tier": 3,
+      "sourceKey": "v4-row-217",
+      "runtimeId": "artifact-v4-217",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 218,
+      "description": "Добавляет всем сторонам с \"Ударом\" +1 к значению стороны",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-218",
+      "runtimeId": "artifact-v4-218",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 219,
+      "description": "Заменяет сторону на \"Казнь, Дальнобойность, 4\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-219",
+      "runtimeId": "artifact-v4-219",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 220,
+      "description": "Заменяет сторону на \"Удар, 5\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-220",
+      "runtimeId": "art-056",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 221,
+      "description": "Заменяет сторону на \"Удар, Буйство, 3\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-221",
+      "runtimeId": "artifact-v4-221",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 222,
+      "description": "Заменяет сторону на \"Удар, Все монстры, Буйство, 1\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-222",
+      "runtimeId": "artifact-v4-222",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 223,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, 4\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-223",
+      "runtimeId": "art-059",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 224,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Перезарядка, 5\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-224",
+      "runtimeId": "artifact-v4-224",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 225,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Разброс, 2\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-225",
+      "runtimeId": "art-061",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 226,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Финт, 2\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-226",
+      "runtimeId": "artifact-v4-226",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 227,
+      "description": "Заменяет сторону на \"Удар, СамоЛечение, Милость, 2\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-227",
+      "runtimeId": "artifact-v4-227",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "F",
+      "notes": [
+        "Заказчик подтвердил 30.11: Добивание — устаревшее слово; заменить на Милость."
+      ],
+      "sourceDescription": "Заменяет сторону на \"Удар, СамоЛечение, Добивание, 2\""
+    },
+    {
+      "row": 228,
+      "description": "Заменяет сторону на \"Удар, СамоЩит, 3\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-228",
+      "runtimeId": "art-064",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 229,
+      "description": "Заменяет сторону на \"Удар, Слабость, 3\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-229",
+      "runtimeId": "art-065",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 230,
+      "description": "Заменяет сторону на \"Удар, Упреждение, 3\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-230",
+      "runtimeId": "artifact-v4-230",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 231,
+      "description": "Заменяет сторону на \"Удар, Финт, 3\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-231",
+      "runtimeId": "artifact-v4-231",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 232,
+      "description": "Заменяет сторону на \"Удар, Яд, 2\"",
+      "group": "Воин",
+      "tier": 4,
+      "sourceKey": "v4-row-232",
+      "runtimeId": "art-068",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 233,
+      "description": "1 маны: СамоЩит, 2; Насмешка, Дальнобойность",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-233",
+      "runtimeId": "spellcard-234",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить доступные цели и исключение босса.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-234"
+      ]
+    },
+    {
+      "row": 234,
+      "description": "3 маны: Щит, Все герои, 2",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-234",
+      "runtimeId": "spellcard-235",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-235"
+      ]
+    },
+    {
+      "row": 235,
+      "description": "Даёт вам \"Щит, 2\" в начале каждого вашего хода",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-235",
+      "runtimeId": "artifact-v4-235",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 236,
+      "description": "Добавляет всем сторонам с \"Щитами\" - \"СамоЩит\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-236",
+      "runtimeId": "artifact-v4-236",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 237,
+      "description": "Добавляет всем сторонам с \"Щитами\" +1 к значению стороны",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-237",
+      "runtimeId": "artifact-v4-237",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 238,
+      "description": "Заменяет сторону на \"Лечение, Щит, 3\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-238",
+      "runtimeId": "art-134",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 239,
+      "description": "Заменяет сторону на \"СамоЩит, 8\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-239",
+      "runtimeId": "artifact-v4-239",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 240,
+      "description": "Заменяет сторону на \"Удар, Оглушение, 4\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-240",
+      "runtimeId": "artifact-v4-240",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 241,
+      "description": "Заменяет сторону на \"Удар, СамоЩит, Сталь, 2\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-241",
+      "runtimeId": "artifact-v4-241",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 242,
+      "description": "Заменяет сторону на \"Удар, Тяжесть, 7\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-242",
+      "runtimeId": "artifact-v4-242",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 243,
+      "description": "Заменяет сторону на \"Щит, Дальнобойность, 4\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-243",
+      "runtimeId": "art-139",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 244,
+      "description": "Заменяет сторону на \"Щит, Мана, 3\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-244",
+      "runtimeId": "art-140",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 245,
+      "description": "Заменяет сторону на \"Щит, Милость, 4\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-245",
+      "runtimeId": "artifact-v4-245",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 246,
+      "description": "Заменяет сторону на \"Щит, Сталь, 3\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-246",
+      "runtimeId": "artifact-v4-246",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 247,
+      "description": "Заменяет сторону на \"Щит, Финт, 3\"",
+      "group": "Защ",
+      "tier": 4,
+      "sourceKey": "v4-row-247",
+      "runtimeId": "artifact-v4-247",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 248,
+      "description": "1 мана: Лечение, 2",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-248",
+      "runtimeId": "spellcard-249",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-249"
+      ]
+    },
+    {
+      "row": 249,
+      "description": "3 маны: Лечение, Все герои, 2",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-249",
+      "runtimeId": "spellcard-250",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-250"
+      ]
+    },
+    {
+      "row": 250,
+      "description": "3 маны: Удар, Все монстры, 1; Лечение, Все герои, 1",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-250",
+      "runtimeId": "spellcard-251",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Нельзя дополнительно выбрать героев, хотя словарь это разрешает.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-251"
+      ]
+    },
+    {
+      "row": 251,
+      "description": "Добавляет всем сторонам с \"Лечением\" - \"Разброс\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-251",
+      "runtimeId": "artifact-v4-251",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 252,
+      "description": "Добавляет всем сторонам с \"Лечением\" - \"СамоЛечение\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-252",
+      "runtimeId": "artifact-v4-252",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 253,
+      "description": "Добавляет всем сторонам с \"Лечением\" +1 к значению стороны кубика",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-253",
+      "runtimeId": "artifact-v4-253",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 254,
+      "description": "Заменяет сторону на \"Лечение, Жир, 4\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-254",
+      "runtimeId": "artifact-v4-254",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 255,
+      "description": "Заменяет сторону на \"Лечение, Все герои, 2\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-255",
+      "runtimeId": "artifact-v4-255",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 256,
+      "description": "Заменяет сторону на \"Лечение, Дальнобойность, 4\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-256",
+      "runtimeId": "art-212",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 257,
+      "description": "Заменяет сторону на \"Лечение, Мана, 3\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-257",
+      "runtimeId": "art-213",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 258,
+      "description": "Заменяет сторону на \"Лечение, Очищение, 4\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-258",
+      "runtimeId": "art-214",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней."
+      ]
+    },
+    {
+      "row": 259,
+      "description": "Заменяет сторону на \"Лечение, Перезарядка, 7\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-259",
+      "runtimeId": "artifact-v4-259",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 260,
+      "description": "Заменяет сторону на \"Лечение, Регенерация, 2\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-260",
+      "runtimeId": "artifact-v4-260",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 261,
+      "description": "Заменяет сторону на \"Лечение, Финт, 3\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-261",
+      "runtimeId": "artifact-v4-261",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 262,
+      "description": "Заменяет сторону на \"Удар, СамоЛечение, 3\"",
+      "group": "Леч",
+      "tier": 4,
+      "sourceKey": "v4-row-262",
+      "runtimeId": "art-218",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 263,
+      "description": "3 маны: Удар, 3. 2 маны за второе применение. 1 маны за третье и последующие применения. Стоимость сбрасывается на следующий ход",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-263",
+      "runtimeId": "spellcard-264",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-264"
+      ]
+    },
+    {
+      "row": 264,
+      "description": "3 маны: Удар, 4",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-264",
+      "runtimeId": "spellcard-265",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-265"
+      ]
+    },
+    {
+      "row": 265,
+      "description": "3 маны: Удар, Яд, 2",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-265",
+      "runtimeId": "spellcard-266",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-266"
+      ]
+    },
+    {
+      "row": 266,
+      "description": "5 маны: Удар, Все монстры, Слабость, 1",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-266",
+      "runtimeId": "spellcard-267",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Нельзя дополнительно выбрать героев, хотя словарь это разрешает.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-267"
+      ]
+    },
+    {
+      "row": 267,
+      "description": "6 маны: Удар, 14",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-267",
+      "runtimeId": "spellcard-268",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-268"
+      ]
+    },
+    {
+      "row": 268,
+      "description": "Даёт вам \"Мана, 1\" за каждого убитое вами существо",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-268",
+      "runtimeId": "artifact-v4-268",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 269,
+      "description": "Даёт вам 2 полных единицу здоровья и 2 пустых единиц маны",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-269",
+      "runtimeId": "artifact-v4-269",
+      "kind": "hpmaxmana",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Добавлено в Artifacts B; автоматические проверки применения, баланса и наград. Ручная приёмка ожидается."
+      ]
+    },
+    {
+      "row": 270,
+      "description": "Заменяет сторону на \"Мана, Перезарядка, 6\"",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-270",
+      "runtimeId": "artifact-v4-270",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 271,
+      "description": "Заменяет сторону на \"Мана, Рост, 3\"",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-271",
+      "runtimeId": "art-288",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 272,
+      "description": "Заменяет сторону на \"Мана, Финт, 3\"",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-272",
+      "runtimeId": "artifact-v4-272",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 273,
+      "description": "Заменяет сторону на \"Мана, Энергия, 3\"",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-273",
+      "runtimeId": "artifact-v4-273",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 274,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Энергия, 2\"",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-274",
+      "runtimeId": "artifact-v4-274",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 275,
+      "description": "Заменяет сторону на \"Удар, Мана, 3\"",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-275",
+      "runtimeId": "art-292",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 276,
+      "description": "Заменяет сторону на \"Щит, Дальнобойность, Энергия, 3\"",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-276",
+      "runtimeId": "artifact-v4-276",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 277,
+      "description": "Можете один раз бесплатно произнести заклинание в ваш ход. Затем сбросьте этот артефакт",
+      "group": "Маг",
+      "tier": 4,
+      "sourceKey": "v4-row-277",
+      "runtimeId": "spellpassive-278",
+      "kind": "spellpassive",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ]
+    },
+    {
+      "row": 278,
+      "description": "Можете призвать перед собой монстра с 3 этажа. Он будет принимать на себя урон по вам. А также бить выбранную вами цель в ваш ход.",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-278",
+      "runtimeId": "artifact-v4-278",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "F",
+      "notes": [
+        "Правила призыва уточнены заказчиком 30.11; одноразовый союзный монстр, отдельный ход перед владельцем."
+      ]
+    },
+    {
+      "row": 279,
+      "description": "Даёт вам 6 полных единиц здоровья",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-279",
+      "runtimeId": "art-340",
+      "kind": "hp",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 280,
+      "description": "Добавляет всем сторонам \"Дальнобойность\"",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-280",
+      "runtimeId": "artifact-v4-280",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 281,
+      "description": "Добавляет всем сторонам \"Скорбь\" ",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-281",
+      "runtimeId": "artifact-v4-281",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 282,
+      "description": "Добавляет всем сторонам +1 к значению стороны и \"Перезарядку\"",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-282",
+      "runtimeId": "artifact-v4-282",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 283,
+      "description": "Заменяет сторону на \"Удар, СамоЛечение, СамоЩит, Мана, 2\"",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-283",
+      "runtimeId": "art-344",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Мана составной грани всегда начисляется владельцу, не выбранной цели; сверить правила."
+      ]
+    },
+    {
+      "row": 284,
+      "description": "Можете применить \"Оглушение\" в свой ход, вне зависимости от кол-ва здоровья. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-284",
+      "runtimeId": "artifact-v4-284",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 285,
+      "description": "Можете применить \"СамоБессмертие\" в любой момент. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-285",
+      "runtimeId": "artifact-v4-285",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 286,
+      "description": "Можете применить \"СамоРегенерация, 2\" в свой ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-286",
+      "runtimeId": "artifact-v4-286",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 287,
+      "description": "х2 к значению всех сторон, если у вас полное здоровье",
+      "group": "Унив",
+      "tier": 4,
+      "sourceKey": "v4-row-287",
+      "runtimeId": "artifact-v4-287",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 288,
+      "description": "Добавляет \"Слабость\" к сторонам с \"Ядом\" и \"Яд\" к сторонам со \"Слабостью\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-288",
+      "runtimeId": "artifact-v4-288",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 289,
+      "description": "Добавляет всем сторонам с \"Ударом\" - \"Разброс\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-289",
+      "runtimeId": "artifact-v4-289",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 290,
+      "description": "Добавляет всем сторонам с \"Ударом\" - \"Самощит\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-290",
+      "runtimeId": "artifact-v4-290",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 291,
+      "description": "Заменяет сторону на \"Удар, Буйство, Скорбь, 4\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-291",
+      "runtimeId": "artifact-v4-291",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 292,
+      "description": "Заменяет сторону на \"Удар, Все монстры, 2\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-292",
+      "runtimeId": "artifact-v4-292",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 293,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Казнь, 4\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-293",
+      "runtimeId": "artifact-v4-293",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 294,
+      "description": "Заменяет сторону на \"Удар, Издыхание, Милость, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-294",
+      "runtimeId": "artifact-v4-294",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 295,
+      "description": "Заменяет сторону на \"Удар, Кровожадность, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-295",
+      "runtimeId": "artifact-v4-295",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 296,
+      "description": "Заменяет сторону на \"Удар, Разброс, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-296",
+      "runtimeId": "art-077",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 297,
+      "description": "Заменяет сторону на \"Удар, СамоЛечение, СамоЩит, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-297",
+      "runtimeId": "art-078",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 298,
+      "description": "Заменяет сторону на \"Удар, СамоУворот, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-298",
+      "runtimeId": "art-079",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 299,
+      "description": "Заменяет сторону на \"Удар, Упреждение, Сталь, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-299",
+      "runtimeId": "artifact-v4-299",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 300,
+      "description": "Заменяет сторону на \"Удар, Финт, Рост, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-300",
+      "runtimeId": "artifact-v4-300",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 301,
+      "description": "Заменяет сторону на \"Удар, Финт, Яд, Слабость, 1\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-301",
+      "runtimeId": "artifact-v4-301",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 302,
+      "description": "Заменяет сторону на \"Удар, Яд, 3\"",
+      "group": "Воин",
+      "tier": 5,
+      "sourceKey": "v4-row-302",
+      "runtimeId": "art-083",
+      "kind": "face",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 303,
+      "description": "2 маны: Лечение, Щит, 3",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-303",
+      "runtimeId": "spellcard-304",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-304"
+      ]
+    },
+    {
+      "row": 304,
+      "description": "3 маны: Бессмертие, Дальнобойность",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-304",
+      "runtimeId": "spellcard-305",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Срок по последнему фидбэку — до хода наложившего, а не получателя.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-305"
+      ]
+    },
+    {
+      "row": 305,
+      "description": "Добавляет всем сторонам с \"Щитами\" - \"Разброс\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-305",
+      "runtimeId": "artifact-v4-305",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 306,
+      "description": "Заменяет сторону на \"Бессмертие\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-306",
+      "runtimeId": "artifact-v4-306",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 307,
+      "description": "Заменяет сторону на \"Лечение, Щит, Все герои, Скорбь, 1\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-307",
+      "runtimeId": "artifact-v4-307",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 308,
+      "description": "Заменяет сторону на \"Лечение, Щит, Очищение, Эго, 2\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-308",
+      "runtimeId": "artifact-v4-308",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 309,
+      "description": "Заменяет сторону на \"СамоЛечение, СамоЩит, Жир, 5\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-309",
+      "runtimeId": "artifact-v4-309",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 310,
+      "description": "Заменяет сторону на \"Удар, Оглушение, 6\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-310",
+      "runtimeId": "artifact-v4-310",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 311,
+      "description": "Заменяет сторону на \"Удар, Тяжесть, Разброс, 4\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-311",
+      "runtimeId": "artifact-v4-311",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 312,
+      "description": "Заменяет сторону на \"Удар, Энергия, Перезарядка, 7\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-312",
+      "runtimeId": "artifact-v4-312",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 313,
+      "description": "Заменяет сторону на \"Щит, Все герои, 2\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-313",
+      "runtimeId": "artifact-v4-313",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 314,
+      "description": "Заменяет сторону на \"Щит, Кровожадность, 3\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-314",
+      "runtimeId": "artifact-v4-314",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 315,
+      "description": "Заменяет сторону на \"Щит, Разброс, 3\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-315",
+      "runtimeId": "art-156",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 316,
+      "description": "Заменяет сторону на \"Щит, Разброс, Усиление, 1\"",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-316",
+      "runtimeId": "artifact-v4-316",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 317,
+      "description": "Примените \"Удар, Яд, Слабость, 1\" в ответ по каждому, кто вас атакует",
+      "group": "Защ",
+      "tier": 5,
+      "sourceKey": "v4-row-317",
+      "runtimeId": "artifact-v4-317",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 318,
+      "description": "2 маны: Установить здоровье героя =9, но не больше максимального запаса, Дальнобойность",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-318",
+      "runtimeId": "spellcard-319",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-319"
+      ]
+    },
+    {
+      "row": 319,
+      "description": "4 маны: Лечение, Все герои, Очищение, 2",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-319",
+      "runtimeId": "spellcard-320",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-320"
+      ]
+    },
+    {
+      "row": 320,
+      "description": "4 маны: Лечение, Дальнобойность, Очищение, 15",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-320",
+      "runtimeId": "spellcard-321",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-321"
+      ]
+    },
+    {
+      "row": 321,
+      "description": "4 маны: Лечение, Разброс, Регенерация, 1",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-321",
+      "runtimeId": "spellcard-322",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Artifacts E: ручной Разброс; сервер проверяет число, уникальность и соседство целей до оплаты.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-322"
+      ]
+    },
+    {
+      "row": 322,
+      "description": "5 маны: Уворот, Все герои",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-322",
+      "runtimeId": "spellcard-323",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Срок по последнему фидбэку — до хода наложившего, а не получателя.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-323"
+      ]
+    },
+    {
+      "row": 323,
+      "description": "6 маны: Воскрешение, 1",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-323",
+      "runtimeId": "spellcard-324",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-324"
+      ]
+    },
+    {
+      "row": 324,
+      "description": "Заменяет сторону на \"Воскрешение, 1\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-324",
+      "runtimeId": "artifact-v4-324",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 325,
+      "description": "Заменяет сторону на \"Лечение, Жир, Кровожадность, 2\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-325",
+      "runtimeId": "artifact-v4-325",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 326,
+      "description": "Заменяет сторону на \"Лечение, Мана, Эго, 2\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-326",
+      "runtimeId": "artifact-v4-326",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 327,
+      "description": "Заменяет сторону на \"Лечение, Мана, Энергия, 1\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-327",
+      "runtimeId": "artifact-v4-327",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 328,
+      "description": "Заменяет сторону на \"Лечение, Перезарядка, 10\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-328",
+      "runtimeId": "artifact-v4-328",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 329,
+      "description": "Заменяет сторону на \"Лечение, Разброс, 3\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-329",
+      "runtimeId": "art-230",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 330,
+      "description": "Заменяет сторону на \"Лечение, Разброс, Очищение, 2\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-330",
+      "runtimeId": "art-231",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Очищение не охватывает отдельные записи Гниения граней.",
+        "Проверить геометрию Разброса и выбор двух соседей."
+      ]
+    },
+    {
+      "row": 331,
+      "description": "Заменяет сторону на \"Лечение, Усиление, 2\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-331",
+      "runtimeId": "artifact-v4-331",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 332,
+      "description": "Заменяет сторону на \"Лечение, Щит, Милость, 4\"",
+      "group": "Леч",
+      "tier": 5,
+      "sourceKey": "v4-row-332",
+      "runtimeId": "artifact-v4-332",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 333,
+      "description": "Добавляет всем сторонам с \"Маной\" +1 к значению стороны",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-333",
+      "runtimeId": "artifact-v4-333",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 334,
+      "description": "2 маны: Удар, 3 или Щит, 3",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-334",
+      "runtimeId": "spellcard-335",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-335",
+        "spell-spellcard-335-shield"
+      ]
+    },
+    {
+      "row": 335,
+      "description": "4 маны: Удар, Яд, Разброс, 1",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-335",
+      "runtimeId": "spellcard-336",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Artifacts E: ручной Разброс; сервер проверяет число, уникальность и соседство целей до оплаты.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-336"
+      ]
+    },
+    {
+      "row": 336,
+      "description": "4 маны: Удар, Все монстры, 2",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-336",
+      "runtimeId": "spellcard-337",
+      "kind": "spell",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Нельзя дополнительно выбрать героев, хотя словарь это разрешает.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-337"
+      ]
+    },
+    {
+      "row": 337,
+      "description": "6 маны: Цель ходит дважды ход в свой ход",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-337",
+      "runtimeId": "spellcard-338",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-338"
+      ]
+    },
+    {
+      "row": 338,
+      "description": "8 маны: Убить цель",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-338",
+      "runtimeId": "spellcard-339",
+      "kind": "spell",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ],
+      "spellIds": [
+        "spell-spellcard-339"
+      ]
+    },
+    {
+      "row": 339,
+      "description": "Даёт вам \"Мана, 1\" за каждого погибшее существо на столе",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-339",
+      "runtimeId": "artifact-v4-339",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 340,
+      "description": "Даёт вам \"Щит, 3\" за каждое произнесенное заклинание",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-340",
+      "runtimeId": "spellpassive-341",
+      "kind": "spellpassive",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить, должно ли срабатывать от чужих заклинаний: в коде начисляется за каждое заклинание на столе.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ]
+    },
+    {
+      "row": 341,
+      "description": "Заменяет сторону на \"Мана, Кровожадность, 2\"",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-341",
+      "runtimeId": "artifact-v4-341",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C1: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 342,
+      "description": "Заменяет сторону на \"Мана, Перезарядка, 8\"",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-342",
+      "runtimeId": "artifact-v4-342",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 343,
+      "description": "Заменяет сторону на \"Удар, Дальнобойность, Энергия, Казнь, 3\"",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-343",
+      "runtimeId": "artifact-v4-343",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 344,
+      "description": "Заменяет сторону на \"Удар, Разброс, Энергия, 2\"",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-344",
+      "runtimeId": "artifact-v4-344",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 345,
+      "description": "Можете один раз бесплатно произнести заклинание в ваш ход, если вы не колдовали прошлый ход",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-345",
+      "runtimeId": "spellpassive-346",
+      "kind": "spellpassive",
+      "status": "catalogued_review",
+      "next": "C/E",
+      "notes": [
+        "Исходное замечание аудита A; повторно проверить после изменений C.",
+        "Проверить допустимость платной магии на первом ходу (сейчас разрешена).",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ]
+    },
+    {
+      "row": 346,
+      "description": "При применении вами стороны с \"Маной\", добавьте столько же маны живым соседним героям",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-346",
+      "runtimeId": "artifact-v4-346",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 347,
+      "description": "Стоимость каждого следующего применяемого заклинания уменьшается на 1, но не меньше 1 маны. Стоимость сбрасывается на следующий ход.",
+      "group": "Маг",
+      "tier": 5,
+      "sourceKey": "v4-row-347",
+      "runtimeId": "spellpassive-348",
+      "kind": "spellpassive",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации.",
+        "Artifacts E: доступен через ТЕСТ и обычные награды своего тира; получение и перенос между этажами проверены."
+      ]
+    },
+    {
+      "row": 348,
+      "description": "Если вы погибаете, то примените \"СамоВоскрешение, 1\". Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-348",
+      "runtimeId": "artifact-v4-348",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 349,
+      "description": "Заменяет сторону на \"Усиление, Финт, 1\"",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-349",
+      "runtimeId": "artifact-v4-349",
+      "kind": "face",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts C: общий обработчик граней; ручная приёмка и сочетания с уникальными артефактами в E."
+      ]
+    },
+    {
+      "row": 350,
+      "description": "Бросок кубика +1",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-350",
+      "runtimeId": "artifact-v4-350",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 351,
+      "description": "Добавляет всем сторонам +1 к значению стороны",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-351",
+      "runtimeId": "art-352",
+      "kind": "buffall",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 352,
+      "description": "Изменяет значения сторон на 6-5-4-3-2-1 согласно граням кубика",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-352",
+      "runtimeId": "artifact-v4-352",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 353,
+      "description": "Можете применить \"Воскрешение, 1\" в свой ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-353",
+      "runtimeId": "artifact-v4-353",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 354,
+      "description": "Можете сходить ещё раз в ваш ход. Затем сбросьте этот артефакт",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-354",
+      "runtimeId": "artifact-v4-354",
+      "kind": "consumable",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 355,
+      "description": "Примените \"Лечение, Все герои, 1\" в начале каждого вашего хода",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-355",
+      "runtimeId": "artifact-v4-355",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    },
+    {
+      "row": 356,
+      "description": "Умножает значение стороны х2",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-356",
+      "runtimeId": "art-357",
+      "kind": "doubleface",
+      "status": "catalogued",
+      "next": "E",
+      "notes": [
+        "Есть запись и путь применения; нужна приёмка комбинации."
+      ]
+    },
+    {
+      "row": 357,
+      "description": "х2 к значению всех сторон, если у вас меньше половины здоровья",
+      "group": "Унив",
+      "tier": 5,
+      "sourceKey": "v4-row-357",
+      "runtimeId": "artifact-v4-357",
+      "kind": "relic",
+      "status": "catalogued_review",
+      "next": "E",
+      "notes": [
+        "Artifacts D: обработчик пассивной или расходуемой способности; приёмка комбинаций в E."
+      ]
+    }
+  ],
+  "words": [
+    {
+      "row": 8,
+      "word": "Бесплотность",
+      "rule": "- свойство монстра. Монстр получает только 1 урон до начала своего следующего хода. Например, получив “Удар, Яд 2”, монстр получает 2 урона от “Удара”, но не получит в урон от \"Яда”. Эффект “Яда” сохранится. Другой урон по монстру не проходит. Только когда монстр походит, его снова можно атаковать. Если монстр, пока был доступен для атаки, не получит других увечий, то в начале его хода будет урон от “Яда, 2”. “Казнь” игнорирует “Бесплотность”",
+      "status": "partial",
+      "note": "Бесплотность: harm / hitUntilTurn; первая атака блокирует следующие, но Яд обходит проверку; требуется сверка очередности."
+    },
+    {
+      "row": 9,
+      "word": "Бессмертие",
+      "rule": "- здоровье у цели не может опуститься меньше 1. Цель \"Бессмертна\" до начала своего следующего хода.",
+      "status": "partial",
+      "note": "Artifacts C: грань защищает до следующего хода получателя по словарю; для заклинания сохранён срок до хода наложившего по более позднему фидбэку."
+    },
+    {
+      "row": 10,
+      "word": "Боль",
+      "rule": "- нанесите себе N урона. \"Щиты\" принимают на себя урон от \"Боли\".",
+      "status": "present",
+      "note": "Боль: choose / target / castSpell / attackByEnemy; проверить отличие от Удара для Уворота и реакций."
+    },
+    {
+      "row": 11,
+      "word": "Буйство",
+      "rule": "- сторона повторно используется, если цель умирает. \nНапример, убив монстра/героя стороной “Удар, Буйство 2”, вы можете повторно нанести “Удар, Буйство, 2” по другой цели.",
+      "status": "present",
+      "note": "Artifacts C: после гибели цели повторный выбор без нового броска; массовое действие повторяется один раз за применение, если погибла хотя бы одна цель."
+    },
+    {
+      "row": 12,
+      "word": "Воскрешение",
+      "rule": "- N кол-во союзников возвращается в бой с полным здоровьем. Расстояние не влияет.",
+      "status": "present",
+      "note": "Artifacts C: выбор до N погибших союзников без ограничения расстояния, полное HP; N редактируется в балансе."
+    },
+    {
+      "row": 13,
+      "word": "Все",
+      "rule": "- целью становятся все сущности на столе.",
+      "status": "present",
+      "note": "Artifacts C: все живые сущности, включая владельца."
+    },
+    {
+      "row": 14,
+      "word": "Все герои",
+      "rule": "- целью становится все живые герои на столе.",
+      "status": "present",
+      "note": "Artifacts C: все живые герои; массовое действие автоматически."
+    },
+    {
+      "row": 15,
+      "word": "Все монстры",
+      "rule": "- целью становятся все монстры и босс на столе. По вашему усмотрению целью могут также стать герои",
+      "status": "partial",
+      "note": "Artifacts C: все живые монстры и босс, опциональный выбор героев. Старые заклинания не переписаны."
+    },
+    {
+      "row": 16,
+      "word": "Все раненые",
+      "rule": "- целью становятся все существа с неполным здоровьем",
+      "status": "present",
+      "note": "Artifacts C: все живые существа с неполным HP."
+    },
+    {
+      "row": 17,
+      "word": "Гниение",
+      "rule": "- негативный эффект. Значение стороны снижается на 1 за каждое её использование. Сбрасывается после смерти или снимается \"Очищением\"",
+      "status": "present",
+      "note": "Artifacts C: Очищение снимает выбранное Гниение отдельной грани целиком, в том числе сторону монстра."
+    },
+    {
+      "row": 18,
+      "word": "Дальность",
+      "rule": "- целью становится любая сущность за столом. \"Тяжесть\" и \"Дальнобойность\" нивелируют друг друга",
+      "status": "present",
+      "note": "Artifacts C: Тяжесть и Дальность взаимно отменяются. Остальная геометрия целей прежняя."
+    },
+    {
+      "row": 19,
+      "word": "Жир",
+      "rule": "- +N пустых единиц здоровья. Сбрасывается после смерти.\nНапример, “Лечение, Витальность, 2” добавляет вам 2 пустые максимальные единицы здоровья и при этом сразу же их заполняет.",
+      "status": "present",
+      "note": "Artifacts C: сначала увеличение maxHP, затем Лечение, отслеживание прибавки до гибели; тот же порядок в существующем заклинании."
+    },
+    {
+      "row": 20,
+      "word": "Издыхание",
+      "rule": "- х2 к стороне, если у вас меньше половины здоровья",
+      "status": "present",
+      "note": "Artifacts C: ×2, если HP владельца строго ниже половины."
+    },
+    {
+      "row": 21,
+      "word": "Казнь",
+      "rule": "- мгновенно убивает противника со здоровьем равным N или меньше. Игнорирует \"Щиты\" и другие эффекты. Сама \"Казнь\" не наносит урон.",
+      "status": "partial",
+      "note": "Artifacts E: и грань, и заклинание Казни игнорируют Щит и Бессмертие при допустимом HP; Удар + Казнь проверяет HP после Удара. Трактовку игнорирования Бессмертия подтвердить. Заклинание «Убить цель» не изменено."
+    },
+    {
+      "row": 22,
+      "word": "Кровожадность",
+      "rule": "- +1 к стороне за каждое существо на столе с НЕполным количеством здоровья.",
+      "status": "present",
+      "note": "Artifacts C: +1 за живое существо с неполным HP, расчёт до применения."
+    },
+    {
+      "row": 23,
+      "word": "Лечение",
+      "rule": "- +N единиц здоровья. Нельзя вылечить выше максимального запаса здоровья",
+      "status": "present",
+      "note": "Лечение: heal / target / castSpell."
+    },
+    {
+      "row": 24,
+      "word": "Мана",
+      "rule": "- +N единиц маны. В течении хода можно иметь больше максимального запаса маны. В конце хода излишки сгорают.",
+      "status": "present",
+      "note": "Мана: choose / target / completeAction; сверхмаксимум сбрасывается в конце хода."
+    },
+    {
+      "row": 25,
+      "word": "Милость",
+      "rule": "- х2 к стороне, если у цели меньше половины здоровья.\nНапример, если у цели 9 единиц здоровья, то эффект начинает действовать при оставшихся 4 единицах здоровья.",
+      "status": "present",
+      "note": "Artifacts C: ×2 при HP цели строго ниже половины."
+    },
+    {
+      "row": 26,
+      "word": "Насмешка",
+      "rule": "- Цель перемещается к вам . Применяется только к монстрам, не к боссам и не героям. Монстр переходит навсегда и снова бьёт в свой ход.",
+      "status": "partial",
+      "note": "Насмешка: special / target / castSpell; есть составная отладочная грань, нет универсального слова с независимой силой."
+    },
+    {
+      "row": 27,
+      "word": "Оглушение",
+      "rule": "- Цель пропускает свой ход, если у неё здоровья меньше или равно, чем у вас. \"Оглушение\" применяется первым, а потом происходит вычет/прибавка здоровья.\nНапример, цель с 5 здоровья получила “Удар, Оглушение, 1”. Если у вас 5 здоровья или больше до нанесения урона, значит в момент наступления хода цели, она его пропускает. ",
+      "status": "present",
+      "note": "Artifacts C: сравнение HP до всех изменений, пропуск хода цели."
+    },
+    {
+      "row": 28,
+      "word": "Очищение",
+      "rule": "- снимает N кол-во негативных эффектов. Тот, кто накладывает, решает какие негативные эффекты снимать.",
+      "status": "present",
+      "note": "Artifacts C: отдельные записи Гниения и Перезарядки доступны для выбора, динамический бюджет по цели, серверная валидация."
+    },
+    {
+      "row": 29,
+      "word": "Перезарядка",
+      "rule": "- негативный эффект. После использования, эту сторону нельзя использовать на следующем ходу. Сбрасывается после следующего хода. Можно снять преждевременно \"Очищением\" или смертью героя.",
+      "status": "present",
+      "note": "Artifacts C: блок конкретной грани на следующий собственный ход, снятие Очищением или смертью; если оба результата заблокированы, действие грани отсутствует."
+    },
+    {
+      "row": 30,
+      "word": "Перемещение",
+      "rule": "- монстр с этим эффектом в конце хода перемещается к следующему игроку.",
+      "status": "present",
+      "note": "Перемещение: monsterAction / смена ownerId."
+    },
+    {
+      "row": 31,
+      "word": "Поглощение",
+      "rule": "- монстр получает к +1 урону за каждое произнесенное заклинание на столе.",
+      "status": "partial",
+      "note": "Artifacts C: +1 к силе атаки за фактическое заклинание текущего этажа. Проверено на тестовом противнике; в XLSX слово только в словаре, реальных противников с ним не найдено."
+    },
+    {
+      "row": 32,
+      "word": "Позади",
+      "rule": "- цель нельзя атаковать, пока перед вами есть монстры. Например, монстр “Некромант” имеет эффект “Позади”. Это не эффект стороны, а эффект самого монстра. Ваш герой не сможет его атаковать, пока перед вами не останутся противники только с эффектом “Позади”. “Дальнобойность” и соседние игроки игнорируют этот эффект.",
+      "status": "present",
+      "note": "Позади: isBehind / availableMonsters."
+    },
+    {
+      "row": 33,
+      "word": "Прочность",
+      "rule": "- единицы здоровья показывают сколько раз надо ударить цель, а не нанести урона. Например, монстр “Надгробие” имеет эффект “Прочность”. Это не эффект стороны, а эффект самого монстра. Чтобы его убить, необходимо его ударить 3 раза, а не нанести 3 урона. Эффект “Распределение” или \"Казнь\" позволяет убить монстра за раз.",
+      "status": "partial",
+      "note": "Прочность: harm ограничивает урон одного удара; проверить термин Распределение, которого нет в словаре."
+    },
+    {
+      "row": 34,
+      "word": "Пусто",
+      "rule": "- Ничего не происходит",
+      "status": "present",
+      "note": "Пусто: choose / completeAction."
+    },
+    {
+      "row": 35,
+      "word": "Разброс",
+      "rule": "- целью также становятся две соседние сущности от изначальной цели.\nЦель вы: можно зацепить 2 героев слева и справа от вас\nЦель герой: можно зацепить 2 соседних героев\nЦель монстр: можно зацепить либо соседних монстров стоящих перед тем же героем, либо монстров стоящих перед соседними героями \nЦель босс: можно зацепить 2 любых монстров, стоящих напротив любого героя",
+      "status": "partial",
+      "note": "Artifacts E: ручной выбор до двух соседей для граней и всех пяти соответствующих заклинаний; сервер проверяет выбор до оплаты. Геометрия соседства и массовые комбинации требуют ручной приёмки."
+    },
+    {
+      "row": 36,
+      "word": "Регенерация",
+      "rule": "- цель в начале своего хода восстанавливает N здоровья. \"Яд\" снижает \"Регенерацию\". Сбрасывается после смерти.",
+      "status": "present",
+      "note": "Artifacts C: наложение гранью на выбранную цель, существующая взаимная отмена с Ядом."
+    },
+    {
+      "row": 37,
+      "word": "Рост",
+      "rule": "- +1 к стороне за каждое её использование. Сбрасывается после смерти.",
+      "status": "present",
+      "note": "Рост: grownFaces / completeAction / attackByEnemy; проверять сброс при смерти."
+    },
+    {
+      "row": 38,
+      "word": "Само",
+      "rule": "- целью слова становитесь только вы\nНапример “Удар, Самолечение, 2” означает, что вы наносите 2 урона цели и лечите себя на 2, без выбора цели.",
+      "status": "present",
+      "note": "Artifacts C: Самолечение, Самощит, Самоуворот и Мана владельца применяются отдельно от целевых эффектов, один раз за применение."
+    },
+    {
+      "row": 39,
+      "word": "Скорбь",
+      "rule": "- +N к стороне за каждого погибшего героя",
+      "status": "partial",
+      "note": "Artifacts C: +1 за погибшего героя; трактовка N неоднозначна, требуется подтвердить коэффициент."
+    },
+    {
+      "row": 40,
+      "word": "Слабость",
+      "rule": "- негативный эффект, -N ко всем сторонам цели. Сбрасывется после хода цели. Можно снять преждевременно смертью героя или эффектом “Очищение”/\"Усиление\".",
+      "status": "present",
+      "note": "Слабость: computedFaces / attackByEnemy / applyEndOfTurn; взаимодействие с Усилением проверить отдельно."
+    },
+    {
+      "row": 41,
+      "word": "Смерть",
+      "rule": "- тот, кто применяет эффект - умирает.",
+      "status": "partial",
+      "note": "Смерть: специальная ветка Миазма; нет универсального слова."
+    },
+    {
+      "row": 42,
+      "word": "Сталь",
+      "rule": "- +N к стороне за каждый щит, имеющийся сейчас на вас.",
+      "status": "partial",
+      "note": "Artifacts C: +1 за единицу собственного щита, одинаково с заклинанием 3.4.5; коэффициент N требует подтверждения."
+    },
+    {
+      "row": 43,
+      "word": "Тяжесть",
+      "rule": "- целью становятся только монстры перед вами или соседние герои. \"Дальнобойность\" и \"Тяжесть\"нивелируют друг друга.",
+      "status": "present",
+      "note": "Artifacts C: только свои монстры и соседние герои; при сочетании с Дальностью оба ограничения отменяются."
+    },
+    {
+      "row": 44,
+      "word": "Уворот",
+      "rule": "- цель пропускает получение N кол-ва ударов. Цель \"Уворачивается\" до начала своего следующего хода. Неиспользованные \"Увороты\" сгорают на начало следующего хода.",
+      "status": "present",
+      "note": "Artifacts C: целевые и собственные грани, срок до хода получателя; для заклинаний сохранён срок по фидбэку."
+    },
+    {
+      "row": 45,
+      "word": "Удар",
+      "rule": "- цель получает N урона",
+      "status": "present",
+      "note": "Удар: target / harm / castSpell / attackByEnemy."
+    },
+    {
+      "row": 46,
+      "word": "Упреждение",
+      "rule": "- х2 к стороне, если у цели полное здоровье.",
+      "status": "present",
+      "note": "Artifacts C: ×2 по цели с полным HP до действия; работает и для сочетаний лечения и щита. Старые заклинания сохранены."
+    },
+    {
+      "row": 47,
+      "word": "Усиление",
+      "rule": "- Цель получает +N ко всем сторонам. Сбрасывается в конце хода цели. ",
+      "status": "present",
+      "note": "Artifacts C: грань и заклинание используют общий бонус, взаимная отмена со Слабостью; монстры учитывают прибавку до конца своего хода."
+    },
+    {
+      "row": 48,
+      "word": "Финт",
+      "rule": "- эффект стороны дополнительно срабатывает при ее выпадении.\nНапример, выбросив на одном из кубиков \"Удар, Финт, 2\", эффект срабатывает сразу. А затем, вы можете выбрать, какую из выпавших сторон использовать, включая \"Удар, Финт, 2\"",
+      "status": "present",
+      "note": "Artifacts C: отдельное применение каждого выпавшего результата с Финтом до выбора обычной грани, включая одинаковые результаты двух кубиков."
+    },
+    {
+      "row": 49,
+      "word": "Цель: Сильный",
+      "rule": "- целью становится игрок с наибольшим кол-вом здоровья, первый по часовой стрелке от первого игрока в локации.",
+      "status": "present",
+      "note": "Цель: Сильный: bossPhase / сортировка по текущему HP; порядок при равенстве проверить."
+    },
+    {
+      "row": 50,
+      "word": "Цель: Слабый",
+      "rule": "- целью становится игрок с наименьшим кол-вом здоровья, первый по часовой стрелке от первого игрока в локации.",
+      "status": "present",
+      "note": "Цель: Слабый: bossPhase / сортировка по текущему HP; порядок при равенстве проверить."
+    },
+    {
+      "row": 51,
+      "word": "Цель: Случайный",
+      "rule": "- целью станоится первый игрок в локации. На следующий ход, бросается кубик и его значение прибавляется к порядковому номеру прошлого игрока. Кубик бросает тот, кто был прошлой целью. Например, после атаки на 1 игрока, он бросает кубик и выпало 3. Значит 4 игрок от 1 игрока становится целью атаки. Для следующей атаки монстра, на кубике выпало 5, значит 5 игрок по часовой стрелке от 4 игрока становаится целью атаки. Если игрок умирает, то отсчёт начинается со следующего игрока по часовой стрелке.",
+      "status": "partial",
+      "note": "Цель: Случайный: bossPhase использует pickIndex, не последовательный отсчёт по броску от предыдущей цели."
+    },
+    {
+      "row": 52,
+      "word": "Щит",
+      "rule": "- цель получает N щитов. \"Щит\" блокирует урон от \"Ударов\" и \"Боли\". \"Щит\" не блокирует урон от \"Яда\"",
+      "status": "present",
+      "note": "Щит: target / harm / castSpell."
+    },
+    {
+      "row": 53,
+      "word": "Эго",
+      "rule": "- х2 к стороне, если цель - вы",
+      "status": "present",
+      "note": "Artifacts C: ×2 при выборе себя."
+    },
+    {
+      "row": 54,
+      "word": "Энергия",
+      "rule": "- +N к стороне за каждую полную единицу маны.\nНапример, имея 2 полных единицы маны, сторона \"Мана, Заряд, 2\" будет иметь +2 к значению стороны, и соотвественно даст вам 4 маны. Мана не сгорает на использование \"Энергии\"",
+      "status": "present",
+      "note": "Artifacts C: +1 за текущую единицу маны без расхода, как в примере словаря."
+    },
+    {
+      "row": 55,
+      "word": "Яд",
+      "rule": "- негативный эффект. В конце вашего хода наносится N кол-во урона. Игнорирует щиты. \"Регенерация\" снижает \"Яд\". Можно снять смертью героя, эффектом “Очищение”.",
+      "status": "present",
+      "note": "Яд: addEffect / applyEndOfTurn / target / castSpell / attackByEnemy."
+    }
+  ]
+}

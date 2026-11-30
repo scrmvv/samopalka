@@ -1,10 +1,11 @@
 import { randomInt } from 'node:crypto';
 import type { CombatTelemetryListener } from './combatTelemetry.js';
-import { HEROES, type BattleSnapshot, type BattleEvent, type HeroId, type CombatantSnapshot, type PendingAction, type BattleVisual, type DiceFace, type ArtifactCard, type ArtifactItem, type RewardDraft } from '@samopalka/shared';
+import { HEROES, type BattleSnapshot, type BattleEvent, type HeroId, type CombatantSnapshot, type PendingAction, type BattleVisual, type DiceFace, type ArtifactCard, type ArtifactItem, type ArtifactAction, type RewardDraft } from '@samopalka/shared';
 import { type FoeDefinition } from './foes.js';
 import { defaultBalance, effectiveFoes, heroFaces, type Balance } from './balance.js';
 import { effectiveArtifacts, effectiveSpells, type BalancedSpell } from './balanceContent.js';
 import type { SpellDefinition, SpellPart } from './spells.js';
+import { facePower, hasSelectedWord, massRecipients } from './faceWords.js';
 import { printedFoeAction, statusValue, addEffect, clearEffect, consumeEffect, armorFor, hasFoeTrait } from './effectRules.js';
 
 export class BattleError extends Error {}
@@ -59,6 +60,55 @@ export class BattleSession {
   private pendingNextTurn = false;
   private readonly durations = turnDurations();
   private summonSerial = 0;
+  private alliedQueue:string[]=[];
+  private activeSummonId:string|null=null;
+  private allies(owner?:string){return [...this.combatants.values()].filter(c=>c.kind==='ally'&&c.alive&&(owner===undefined||c.ownerId===owner));}
+  private participating(id:string){return !!this.actor(id)?.alive||this.allies(id).length>0;}
+  private summonAlly(owner:string,floor:number){
+    const pool=this.foes.filter(f=>f.floor===floor&&!f.boss);
+    if(!pool.length)throw new BattleError('Нет доступных монстров для призыва.');
+    const def=pool[this.pickIndex(pool.length)]!;
+    const id=`ally:${owner}:${++this.summonSerial}`;
+    this.foeDefinitions.set(id,def);
+    this.combatants.set(id,{id,kind:'ally',ownerId:owner,name:def.name,hp:def.hp,maxHp:def.hp,shield:0,mana:0,maxMana:0,alive:true,effects:[]});
+    this.log(`${this.shown(this.actor(owner)!)} призывает союзника «${def.name}».`,'action',{type:'turn',targetId:id});
+  }
+  private summonTargets(){
+    const ally=this.activeSummonId?this.actor(this.activeSummonId):undefined;
+    if(!ally?.alive)return [];
+    // As with a hero strike, other players are eligible targets; never its own owner or sibling summons.
+    return [...this.combatants.values()].filter(c=>c.alive&&c.id!==ally.id&&c.id!==ally.ownerId&&!(c.kind==='ally'&&c.ownerId===ally.ownerId)).map(c=>c.id);
+  }
+  private nextAllyTurn(){
+    this.activeSummonId=null;
+    const owner=this.activePlayer();if(!owner)return;
+    while(this.alliedQueue.length){
+      const id=this.alliedQueue.shift()!,ally=this.actor(id);
+      if(!ally?.alive||ally.ownerId!==owner)continue;
+      this.hitUntilTurn.delete(id);this.applyStartOfTurn(ally);
+      if(consumeEffect(ally,'stun')||statusValue(ally,'sleep')>0){
+        this.log(`${ally.name}: пропуск хода союзного монстра.`,'turn');this.applyEndOfTurn(ally);
+        if(this.checkTerminal())return;continue;
+      }
+      this.activeSummonId=id;this.phase='summon';this.deadlineAt=this.now()+this.durations.normalMs;
+      this.log(`Ход союзного монстра «${ally.name}»: выберите цель.`,'turn',{type:'turn',targetId:id});return;
+    }
+    if(this.actor(owner)?.alive)this.prepareTurn(false,true);
+    else{
+      if(this.checkTerminal())return;
+      this.phase='enemy';this.pendingMonsterTurn=owner;this.pendingMonsterQueue=this.ownMonsters(owner).map(c=>c.id);
+      this.pendingBossAction=false;this.pendingNextTurn=false;this.deadlineAt=this.now()+this.enemyPauseMs;
+    }
+  }
+  private resolveAllyTurn(owner:string,targetId:string,timedOut=false){
+    if(this.phase!=='summon'||this.activePlayer()!==owner||!this.activeSummonId||(!timedOut&&this.now()>=(this.deadlineAt??0)))throw new BattleError('Сейчас нельзя управлять призванным монстром.');
+    if(!this.summonTargets().includes(targetId))throw new BattleError('Недопустимая цель призванного монстра.');
+    const ally=this.actor(this.activeSummonId)!;
+    this.attackByEnemy(ally,this.actor(targetId)!);
+    if(ally.alive)this.applyEndOfTurn(ally);
+    if(ally.alive&&(this.remainingExtraTurns.get(ally.id)??0)>0){const n=this.remainingExtraTurns.get(ally.id)!;if(n===1)this.remainingExtraTurns.delete(ally.id);else this.remainingExtraTurns.set(ally.id,n-1);this.alliedQueue.unshift(ally.id);}
+    if(!this.checkTerminal())this.nextAllyTurn();
+  }
   private hitUntilTurn = new Set<string>(); // «Бесплотность» / first successful strike
   private lichSummoned = false;
   private petrifiedFaces = new Map<string,Set<number>>();
@@ -72,12 +122,80 @@ export class BattleSession {
   private allFaceBonuses = new Map<string,number>();
   private inventories = new Map<string,ArtifactItem[]>();
   private artifactSerial = 0;
+  private deathBoundOriginal=new Map<string,Map<number,DiceFace>>();
+  private excessHealing=new Map<string,{strike:number;mana:number}>();
+  private thirdRollUsed=new Set<string>();
+  private forcedCubeAction=false;
+  private relicFirstFloor=new Map<string,number>();
+  private temporaryRelicWords=new Map<string,Set<string>>();
+  private relicItems(id:string,row:number){return (this.inventories.get(id)??[]).filter(a=>!a.spent&&a.id===`artifact-v4-${String(row).padStart(3,'0')}`);}
+  private relic(id:string,row:number){return this.relicItems(id,row).length>0;}
+  private relicValue(id:string,row:number){return this.relicItems(id,row).reduce((n,a)=>n+(a.amount??0),0);}
+  private relicDice(id:string,face:DiceFace,index:number):DiceFace {
+    const hero=this.actor(id)!;
+    if(face.label.startsWith('Окаменение'))return face;
+    const words=new Set(face.words??face.label.toLocaleLowerCase('ru-RU').replace(/\d+/g,'').split(/[,;+]/).map(w=>w.trim()).filter(Boolean));
+    const original=new Set(words);const add=(...ws:string[])=>ws.forEach(w=>words.add(w));
+    const own=(row:number)=>this.relic(id,row);
+    if(own(11))add('буйство','боль');if(own(140))add('финт','перезарядка');
+    if(own(236)&&original.has('щит'))add('самощит');
+    if(own(251)&&original.has('лечение'))add('разброс');if(own(252)&&original.has('лечение'))add('самолечение');
+    if(own(280))add('дальность');if(own(281))add('скорбь');if(own(282))add('перезарядка');
+    if(own(288)){if(original.has('яд'))add('слабость');if(original.has('слабость'))add('яд');}
+    if(own(289)&&original.has('удар'))add('разброс');if(own(290)&&original.has('удар'))add('самощит');if(own(305)&&original.has('щит'))add('разброс');
+    for(const word of this.temporaryRelicWords.get(id)??[])add(word);
+    if(own(26))words.delete('тяжесть');if(own(71))words.delete('перезарядка');if(own(210))words.delete('боль');if(own(211))words.delete('гниение');
+    let value=face.value;
+    if(own(212))value=this.relicItems(id,212).at(-1)!.amount??3;
+    if(own(352))value=6-index; // indexed pattern has priority over flat setting
+    value+=this.relicValue(id,73)+this.relicValue(id,282)+this.relicValue(id,141)*statusValue(hero,'poison')+(this.floor===6?this.relicValue(id,142):0);
+    if(original.has('удар'))value+=this.relicValue(id,218);if(original.has('щит')||original.has('самощит'))value+=this.relicValue(id,237);if(original.has('лечение')||original.has('самолечение'))value+=this.relicValue(id,253);if(original.has('мана'))value+=this.relicValue(id,333);
+    if(hero.hp===hero.maxHp&&own(287))value*=this.relicItems(id,287).at(-1)!.amount??2;
+    if(hero.hp*2<hero.maxHp&&own(357))value*=this.relicItems(id,357).at(-1)!.amount??2;
+    const changed=words.size!==original.size||[...words].some(w=>!original.has(w));
+    if(changed){const label=[...words].map(w=>w[0]!.toUpperCase()+w.slice(1)).join(', ')+`, ${value}`;return {...face,value,label,words:[...words]};}
+    if(value!==face.value){const label=/\d/.test(face.label)?face.label.replace(/\d+(?!.*\d)/,String(value)):face.label+` ${value}`;return {...face,value,label};}
+    return face;
+  }
+  private gainFaceMana(id:string,amount:number){const hero=this.actor(id)!;hero.mana+=amount;
+    if(this.relic(id,346))for(const n of this.neighbors(id)){const other=this.actor(n);if(other?.alive)other.mana+=amount;}
+  }
+  private relicAtTwo(target:CombatantSnapshot){
+    if(target.alive&&target.hp===2&&this.relic(target.id,215)){
+      const n=this.relicValue(target.id,215);if(n)this.heal(target,n,'Реликвия при 2 HP',target.id,true);
+    }
+  }
+  private reviveOnDeath(target:CombatantSnapshot){
+    const item=this.relicItems(target.id,348)[0];if(!item)return false;
+    item.spent=true;target.hp=target.maxHp;target.alive=true;target.shield=0;target.effects=[];
+    this.log(`${target.name}: Самовоскрешение, артефакт израсходован.`,'action',{type:'heal',targetId:target.id});return true;
+  }
+  private relicDeath(target:CombatantSnapshot,sourceId?:string){
+    for(const id of this.livingHeroes()){
+      const hero=this.actor(id)!;
+      if(target.kind==='hero'){hero.mana+=this.relicValue(id,40);const h=this.relicValue(id,216);if(h)this.heal(hero,h,'Реликвия за гибель героя',id,true);}
+      hero.mana+=this.relicValue(id,339);
+      if(id===sourceId&&id!==target.id)hero.mana+=this.relicValue(id,268);
+    }
+  }
+  private relicRoll(id:string,n:number){return Math.max(1,Math.min(6,n+this.relicValue(id,350)-this.relicItems(id,73).reduce((sum,item)=>sum+(item.secondaryAmount??1),0)));}
+
   /** Counts are isolated to a hero's present turn. */
   private spellUses = new Map<string,Map<string,number>>();
   private spellCasts = new Map<string,number>();
   private spelllessLastTurn = new Map<string,boolean>();
   private reactiveStrikes = new Set<string>();
   private spellStrength = new Map<string,number>();
+  private fatBonus = new Map<string,number>();
+  private faceImmortal = new Set<string>();
+  private floorSpellCasts=0;
+  private heroTurnSerial = new Map<string,number>();
+  private rechargeFaces = new Map<string,Map<number,number>>();
+  private finteQueue:number[]=[];
+  private finteInProgress=false;
+  private faceBlocked(id:string,index:number){if(this.relic(id,71))return false;return this.rechargeFaces.get(id)?.get(index)===(this.heroTurnSerial.get(id)??0);}
+  private expireRecharge(id:string){const map=this.rechargeFaces.get(id);if(map)for(const [idx,turn] of map)if(turn<=(this.heroTurnSerial.get(id)??0))map.delete(idx);}
+
   private nextManaBonus = new Map<string,number>();
   private healingFaces = new Map<string,number>();
   private deferredHealingFaces = new Set<string>();
@@ -165,7 +283,7 @@ export class BattleSession {
     return nickname?`${entity.name} «${nickname}»`:entity.name;
   }
   private livingHeroes(){return this.playerIds.filter(id=>this.actor(id)?.alive);}
-  private livingEnemies(){return [...this.combatants.values()].filter(c=>c.kind!=='hero'&&c.alive);}
+  private livingEnemies(){return [...this.combatants.values()].filter(c=>(c.kind==='monster'||c.kind==='boss')&&c.alive);}
   activePlayer(){return this.playerIds[this.activeIndex]??null;}
 
   private spawnFoe(ownerId:string,def:FoeDefinition, id:string) {
@@ -188,11 +306,12 @@ export class BattleSession {
     if(/Перед выходом:\s*Призыв/iu.test(def.description)) this.summon(ownerId,1,def.name,depth+1);
   }
   private setupEnemies(){
-    for(const [id,c] of [...this.combatants]) if(c.kind!=='hero') this.combatants.delete(id);
-    this.foeDefinitions.clear();
+    for(const [id,c] of [...this.combatants]) if(c.kind!=='hero'&&(c.kind!=='ally'||!c.alive)){this.combatants.delete(id);this.foeDefinitions.delete(id);this.fatBonus.delete(id);this.faceImmortal.delete(id);this.spellStrength.delete(id);}
+    this.activeSummonId=null;this.alliedQueue=[];
     this.hitUntilTurn.clear();
     this.lichSummoned=false;
-    this.foeFaceChanges.clear();
+    for(const id of this.foeFaceChanges.keys())if(this.actor(id)?.kind!=='ally')this.foeFaceChanges.delete(id);
+    this.floorSpellCasts=0;
     this.pendingMonsterQueue=null;this.pendingBossAction=false;this.pendingNextTurn=false;
     const deck=this.foes.filter(f=>f.floor===this.floor&&!f.boss).flatMap(f=>Array.from({length:f.count},()=>f));
     const bosses=this.foes.filter(f=>f.floor===this.floor&&f.boss);
@@ -239,6 +358,7 @@ export class BattleSession {
     const center=this.actor(mainId);
     if(!center?.alive)return [];
     if(center.kind==='hero')return this.neighbors(mainId).filter(id=>this.actor(id)?.alive);
+    if(center.kind==='ally')return [...this.allies(center.ownerId??'').filter(c=>c.id!==mainId).map(c=>c.id),...this.neighbors(center.ownerId??'')];
     const monsters=this.livingEnemies().filter(c=>c.kind==='monster'&&c.id!==mainId);
     if(center.kind==='boss')return monsters.map(c=>c.id);
     const seat=this.playerIds.indexOf(center.ownerId??'');
@@ -247,7 +367,13 @@ export class BattleSession {
   }
   /** Cleansing spends points on individual negative-effect strength; petrification is permanent until death. */
   private cleanseable(entity:CombatantSnapshot){
-    return (entity.effects??[]).filter(e=>['poison','weakness','stun','sleep','paralysis','decay'].includes(e.kind) && e.amount>0);
+    const labels:Record<string,string>={poison:'Яд',weakness:'Слабость',stun:'Оглушение',sleep:'Сон',paralysis:'Паралич',decay:'Гниение'};
+    const ordinary=(entity.effects??[]).filter(e=>Object.hasOwn(labels,e.kind)&&e.amount>0).map(e=>({kind:String(e.kind),label:labels[e.kind]!,amount:e.amount}));
+    const decay=[...(this.decayedFaces.get(entity.id)??[])].filter(([,n])=>n>0).map(([idx])=>({kind:`decay:${idx}`,label:`Гниение · грань ${idx+1}`,amount:1}));
+    const foe=this.foeDefinitions.get(entity.id);
+    if(entity.kind!=='hero'&&foe&&printedFoeAction(foe).decay&&(this.foeFaceChanges.get(entity.id)??0)<0)decay.push({kind:'decay:foe',label:'Гниение · сторона монстра',amount:1});
+    const recharge=[...(this.rechargeFaces.get(entity.id)??[])].map(([idx])=>({kind:`recharge:${idx}`,label:`Перезарядка · грань ${idx+1}`,amount:1}));
+    return [...ordinary,...decay,...recharge];
   }
   private cleanseSelected(entity:CombatantSnapshot,points:number,raw:unknown,label:string,validateOnly=false){
     const effects=this.cleanseable(entity);
@@ -266,12 +392,30 @@ export class BattleSession {
     if(sum!==target)throw new BattleError(`Распределите ровно ${target} единиц очищения.`);
     if(validateOnly)return;
     for(const [kind,amount] of Object.entries(selections)){
-      for(let i=0;i<Number(amount);i++)consumeEffect(entity,kind as typeof effects[number]['kind']);
+      if(Number(amount)>0){
+        if(kind==='decay:foe')this.foeFaceChanges.delete(entity.id);
+        else if(kind.startsWith('decay:'))this.decayedFaces.get(entity.id)?.delete(Number(kind.slice(6)));
+        else if(kind.startsWith('recharge:'))this.rechargeFaces.get(entity.id)?.delete(Number(kind.slice(9)));
+        else consumeEffect(entity,kind as Parameters<typeof consumeEffect>[1],Number(amount));
+      }
       if(Number(amount))this.log(`${label}: очищение «${this.shown(entity)}», ${kind} −${amount}.`,'action');
     }
   }
   private possibleTargets(id:string,action:PendingAction):string[]{
     if(!this.actor(id)?.alive)return [];
+    if(action.words){
+      const words=action.words;
+      if(words.includes('воскрешение'))return action.value>0?this.playerIds.filter(t=>this.actor(t)&&!this.actor(t)!.alive):[];
+      if(words.includes('все монстры'))return this.livingEnemies().map(c=>c.id);
+      if(!hasSelectedWord(words)||massRecipients(words,[...this.combatants.values()])!==null)return [];
+      if(words.includes('насмешка')&&!words.some(w=>['удар','лечение','щит','оглушение','казнь','воскрешение','очищение'].includes(w)))return this.availableMonsters(id,true);
+      const attack=words.includes('удар')||words.includes('оглушение')||words.includes('казнь');
+      const heavy=words.includes('тяжесть'), ranged=words.includes('дальность');
+      const ordinary=this.possibleTargets(id,{kind:attack?'strike':'heal',value:action.value,label:ranged&&!heavy?'Дальность':'Действие'});
+      const allowed=heavy&&!ranged?ordinary.filter(t=>this.ownMonsters(id).some(c=>c.id===t)||this.neighbors(id).includes(t)):ordinary;
+      if(words.includes('казнь')&&!words.includes('удар'))return allowed.filter(t=>{const target=this.actor(t)!;return target.hp<=facePower(action,this.actor(id)!,target,[...this.combatants.values()]);});
+      return allowed;
+    }
     const anyRange=action.label.toLocaleLowerCase('ru-RU').includes('дальность');
     const neighbors=this.neighbors(id);
     if(action.kind==='special'&&action.label.includes('Насмешка')) return this.availableMonsters(id,true);
@@ -280,7 +424,7 @@ export class BattleSession {
       const heroTargets=(anyRange?this.livingHeroes():[id,...neighbors]).filter(x=>this.actor(x)?.alive);
       const foeTargets=this.availableMonsters(id,anyRange);
       const bossTarget=this.actor('boss')?.alive&&(anyRange||this.ownMonsters(id).length===0)?['boss']:[];
-      return [...new Set([...heroTargets,...foeTargets,...bossTarget])];
+      return [...new Set([...heroTargets,...this.allies().filter(c=>anyRange||c.ownerId===id||neighbors.includes(c.ownerId??'')).map(c=>c.id),...foeTargets,...bossTarget])];
     }
     if(action.kind==='strike'){
       const monsterFree=this.ownMonsters(id).length===0;
@@ -288,7 +432,7 @@ export class BattleSession {
       const foes=this.availableMonsters(id,longRange);
       const heroes=longRange?this.livingHeroes().filter(x=>x!==id):neighbors;
       const boss= (monsterFree||anyRange)&&this.actor('boss')?.alive?['boss']:[];
-      return [...new Set([...foes,...boss,...heroes.filter(x=>x!==id&&this.actor(x)?.alive)])];
+      return [...new Set([...foes,...boss,...heroes.filter(x=>x!==id&&this.actor(x)?.alive),...this.allies().filter(c=>c.ownerId!==id&&(longRange||neighbors.includes(c.ownerId??''))).map(c=>c.id)])];
     }
     return [];
   }
@@ -302,7 +446,9 @@ export class BattleSession {
   }
   private computedFaces(id:string):DiceFace[]{
     return Array.from({length:6},(_,index)=>{
-      const face=this.faceFor(id,index);
+      const base=this.relicDice(id,this.faceFor(id,index),index);
+      const blocked=this.faceBlocked(id,index);
+      const face=blocked?{...base,blocked:true,note:'Перезарядка: эту грань нельзя использовать в текущем ходу.'}:base;
       const weak=statusValue(this.actor(id)!, 'weakness')*this.effect('weakness','factor');
       const decay=this.decayedFaces.get(id)?.get(index) ?? 0;
       const growth=this.grownFaces.get(id)?.get(index) ?? 0;
@@ -321,13 +467,13 @@ export class BattleSession {
   snapshot():BattleSnapshot{
     return {
       floor:this.floor,round:this.round,activePlayerId:this.activePlayer(),phase:this.phase,
-      canEscape:this.canEscape(),
+      canEscape:this.canEscape(),activeSummonId:this.phase==='summon'?this.activeSummonId:null,
       deadlineAt:this.deadlineAt,serverTime:this.now(),rolls:this.dice?[...this.dice] as [number,number]:null,
       events:[...this.events],missedTurns:Object.fromEntries(this.consecutiveMisses),
       combatants:[...this.combatants.values()].map(c=>({
         ...c,effects:[...(c.effects?.filter(e=>e.kind!=='dodge').map(e=>({...e}))??[]),
           ...(statusValue(c,'dodge')+this.timedAmount(this.spellDodges,c.id)>0?[{kind:'dodge' as const,amount:statusValue(c,'dodge')+this.timedAmount(this.spellDodges,c.id)}]:[]),
-          ...(this.timedAmount(this.immortalCharges,c.id)>0?[{kind:'immortal' as const,amount:1}]:[]),
+          ...(this.timedAmount(this.immortalCharges,c.id)>0||this.faceImmortal.has(c.id)?[{kind:'immortal' as const,amount:1}]:[]),
           ...((this.remainingExtraTurns.get(c.id)??0)>0?[{kind:'extraTurn' as const,amount:this.remainingExtraTurns.get(c.id)!}]:[]),
           ...((this.healingFaces.get(c.id)??0)>0?[{kind:'healFaces' as const,amount:this.healingFaces.get(c.id)!}]:[]),
           ...(c.kind==='hero'&&(this.petrifiedFaces.get(c.id)?.size??0)>0?[{kind:'petrified' as const,amount:1}]:[])]
@@ -355,11 +501,14 @@ export class BattleSession {
         results:this.playerIds.filter(id=>this.campRolls.has(id)).map(id=>({playerId:id,...this.campRolls.get(id)!})),
         completed:this.campPending.size===0
       }:null,
+      artifactActions:Object.fromEntries(this.playerIds.map(id=>[id,this.relicChoices(id)])),
       inventories:Object.fromEntries(this.playerIds.map(id=>[id,(this.inventories.get(id)??[]).map(x=>({...x,face:x.face?{...x.face}:undefined}))])),
       spells:Object.fromEntries(this.playerIds.map(id=>[id,this.spellChoices(id)])),
       spellFree:Object.fromEntries(this.playerIds.map(id=>[id,this.canCastFree(id)])),
-      pendingAction:this.pendingAction?{...this.pendingAction}:null,
-      availableTargetIds:this.phase==='target'&&this.activePlayer()&&this.pendingAction?this.possibleTargets(this.activePlayer()!,this.pendingAction):[],
+      pendingAction:this.pendingAction?{...this.pendingAction,...(this.pendingAction.words?.includes('воскрешение')?{reviveCount:Math.min(this.pendingAction.value,this.playerIds.filter(t=>this.actor(t)&&!this.actor(t)!.alive).length)}:{}),...(this.pendingAction.words?.includes('все монстры')?{optionalHeroIds:this.livingHeroes()}: {})}:null,
+      availableTargetIds:this.phase==='summon'?this.summonTargets():this.phase==='target'&&this.activePlayer()&&this.pendingAction?this.possibleTargets(this.activePlayer()!,this.pendingAction):[],
+      cleanseOptions:Object.fromEntries([...this.combatants.values()].map(c=>[c.id,this.cleanseable(c).map(e=>({key:e.kind,label:e.label,amount:e.amount}))])),
+      targetPowers:this.phase==='target'&&this.pendingAction?.words&&this.activePlayer()?Object.fromEntries([...this.combatants.values()].map(c=>[c.id,facePower(this.pendingAction!,this.actor(this.activePlayer()!)!,c,[...this.combatants.values()])])):{},
       scatterCandidates:this.phase==='target'&&this.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('разброс')
         ?Object.fromEntries(this.possibleTargets(this.activePlayer()!,this.pendingAction).map(id=>[id,this.scatterCandidates(id)])):{},
       result:this.result
@@ -400,7 +549,8 @@ export class BattleSession {
     hero.alive=true;
     if(wasDead){hero.effects=[];this.petrifiedFaces.delete(playerId);this.decayedFaces.delete(playerId);this.grownFaces.delete(playerId);}
     const before=hero.hp;
-    hero.hp=Math.min(hero.maxHp,hero.hp+2+roll);
+    hero.hp=this.relic(playerId,75)?hero.maxHp:Math.min(hero.maxHp,hero.hp+2+roll);
+    if(before!==hero.hp)this.relicAtTwo(hero);
     const healed=hero.hp-before;
     this.campPending.delete(playerId);
     this.campRolls.set(playerId,{die:roll,healed,hp:hero.hp,maxHp:hero.maxHp});
@@ -418,7 +568,7 @@ export class BattleSession {
     this.restTransitionDeadlineAt=null;
     this.rewardQueue=[...this.playerIds.slice(this.activeIndex),...this.playerIds.slice(0,this.activeIndex)];
     this.rewardChosen=[];
-    this.rewardDeck=this.artifacts.filter(a=>a.tier===this.floor&&a.kind!=='spell'&&a.kind!=='spellpassive').map(a=>({...a,face:a.face?{...a.face}:undefined}));
+    this.rewardDeck=this.artifacts.filter(a=>a.tier===this.floor).map(a=>({...a,face:a.face?{...a.face}:undefined}));
     this.rewardOffers=[];
     this.refillOffers();
     this.deadlineAt=this.rewardQueue.length?this.now()+this.rewardDurationMs:null;
@@ -464,20 +614,27 @@ export class BattleSession {
     const validIndex=Number.isInteger(faceIndex)&&Number(faceIndex)>=0&&Number(faceIndex)<6;
     if(requiresFace&&!validIndex)throw new BattleError('Выберите грань кубика для артефакта (1–6).');
     if(card.kind==='face'&&!card.face)throw new BattleError('Для этого артефакта не задана грань.');
-    const idx=Number(faceIndex);
+    const idx=Number(faceIndex),hpBefore=hero.hp;
     const item:ArtifactItem={...card,instanceId:`${this.floor}:${playerId}:${card.id}:${++this.artifactSerial}`,spent:false,...(requiresFace?{faceIndex:idx}:{})};
     const owned=this.inventories.get(playerId)??[];
     owned.push(item);this.inventories.set(playerId,owned);
     if(card.kind==='face'){
       const faces=[...(this.artifactFaces.get(playerId)??heroFaces(this.balance,this.heroes.get(playerId)!))];
+      const deathFaces=this.deathBoundOriginal.get(playerId)??new Map<number,DiceFace>();
+      if(card.id==='artifact-v4-013'){if(!deathFaces.has(idx))deathFaces.set(idx,{...faces[idx]!});this.deathBoundOriginal.set(playerId,deathFaces);}
+      else deathFaces.delete(idx);
       faces[idx]={...card.face!};this.artifactFaces.set(playerId,faces);
-      this.decayedFaces.get(playerId)?.delete(idx);this.grownFaces.get(playerId)?.delete(idx);
-    }else if(card.kind==='hp'){
+      this.decayedFaces.get(playerId)?.delete(idx);this.grownFaces.get(playerId)?.delete(idx);this.rechargeFaces.get(playerId)?.delete(idx);
+    }else if(card.kind==='hp'||card.kind==='hpmaxmana'){
       // 'Полные единицы здоровья': raise BOTH current and maximum HP.
       const amount=card.amount??0;
       const next=Math.min(500,hero.maxHp+amount);
       hero.hp=Math.min(next,hero.hp+(next-hero.maxHp));
       hero.maxHp=next;
+      if(card.kind==='hpmaxmana')hero.maxMana+=card.manaAmount??0;
+    }else if(card.kind==='maxmana'){
+      // Empty mana increases capacity, never the current mana.
+      hero.maxMana+=card.amount??0;
     }else if(card.kind==='maxhp'){
       hero.maxHp=Math.min(500,hero.maxHp+(card.amount??0));
     }else if(card.kind==='buffall'){
@@ -486,6 +643,12 @@ export class BattleSession {
       const doubled=this.faceDoubles.get(playerId)??new Map<number,number>();
       doubled.set(idx,card.amount??2);this.faceDoubles.set(playerId,doubled);
     }
+    if(this.relic(playerId,57)&&card.id==='artifact-v4-057'){hero.maxMana=Math.max(0,hero.maxMana-(card.secondaryAmount??2));hero.mana=Math.min(hero.mana,hero.maxMana);}
+    if(card.id==='artifact-v4-069')hero.maxHp=Math.min(500,hero.maxHp+(card.secondaryAmount??2));
+    if(card.id==='artifact-v4-072')clearEffect(hero,'poison');
+    if(card.id==='artifact-v4-071')this.rechargeFaces.delete(playerId);
+    if(card.id==='artifact-v4-211')this.decayedFaces.delete(playerId);
+    if(card.id==='artifact-v4-215'||hpBefore!==hero.hp)this.relicAtTwo(hero);
     return item;
   }
 
@@ -520,10 +683,10 @@ export class BattleSession {
     if(def.target==='none')return [];
     if(def.target==='self')return [actorId];
     if(def.target==='deadHero')return this.playerIds.filter(id=>!!this.actor(id)&&!this.actor(id)!.alive);
-    if(def.target==='hero')return this.livingHeroes();
+    if(def.target==='hero')return [...this.livingHeroes(),...(def.parts.some(p=>p.word==='extraTurn')?this.allies().map(c=>c.id):[])];
     if(def.target==='enemy')return this.availableMonsters(actorId,!!def.ranged).filter(id=>{
       const limit=def.parts.find(p=>p.word==='execute');
-      return !limit||((this.actor(id)?.hp??Infinity)<=limit.amount&&!this.timedAmount(this.immortalCharges,id));
+      return !limit||((this.actor(id)?.hp??Infinity)<=limit.amount);
     });
     // Single-figure actions use normal line-of-sight/range rules, but spell effects
     // may target either an enemy or a hero unless the card says otherwise.
@@ -549,7 +712,8 @@ export class BattleSession {
       const available=current&&!spent&&(canPay||this.canCastFree(id))&&(def.target==='none'||targets.length>0);
       const cleanse=def.parts.find(p=>p.word==='cleanse');
       const revive=def.target==='deadHero'?def.parts.find(p=>p.word==='revive'):undefined;
-      return {...(revive?{reviveCount:Math.min(revive.amount,targets.length)}:{}),id:def.id,artifactId:def.artifactId,title:def.title,description:def.description,cost,targets,available,...(cleanse?{cleansePoints:cleanse.amount,...(cleanse.group==='allHeroes'?{cleanseAllHeroIds:this.livingHeroes()}: {})}:{})};
+      const scatter=def.scatter?Object.fromEntries(targets.map(t=>[t,this.scatterCandidates(t)])):undefined;
+      return {...(scatter?{scatterCandidates:scatter}:{}),...(revive?{reviveCount:Math.min(revive.amount,targets.length)}:{}),id:def.id,artifactId:def.artifactId,title:def.title,description:def.description,cost,targets,available,...(cleanse?{cleansePoints:cleanse.amount,...(cleanse.group==='allHeroes'?{cleanseAllHeroIds:this.livingHeroes()}: {})}:{})};
     });
     if(this.reactiveStrikes.has(id)){
       const strength=this.passiveAmount('spellpassive-138');
@@ -559,9 +723,10 @@ export class BattleSession {
     return choices.sort((a,b)=>a.cost-b.cost||a.title.localeCompare(b.title,'ru'));
   }
   private hasSpellOpportunity(id:string){
-    return this.definitions(id).length>0 && ((this.actor(id)?.mana??0)>0||this.canCastFree(id));
+    return (this.definitions(id).length>0 && ((this.actor(id)?.mana??0)>0||this.canCastFree(id)))||
+      this.relicChoices(id,true).some(a=>a.available);
   }
-  private groupTargets(actorId:string,selectedId:string|undefined,group:SpellPart['group'],scatter=false):CombatantSnapshot[] {
+  private groupTargets(actorId:string,selectedId:string|undefined,group:SpellPart['group'],scatterIds:readonly string[]=[]):CombatantSnapshot[] {
     let ids:string[]=[];
     if(group==='selected')ids=selectedId?[selectedId]:[];
     if(group==='self')ids=[actorId];
@@ -569,21 +734,40 @@ export class BattleSession {
     if(group==='allMonsters')ids=this.livingEnemies().map(c=>c.id);
     if(group==='allEntities')ids=[...this.combatants.values()].filter(c=>c.alive).map(c=>c.id);
     if(group==='allWounded')ids=[...this.combatants.values()].filter(c=>c.alive&&c.hp<c.maxHp).map(c=>c.id);
-    if(scatter&&group==='selected'&&selectedId)ids=[...ids,...this.scatterCandidates(selectedId).slice(0,2)];
+    if(group==='selected'&&selectedId)ids=[...ids,...scatterIds];
     return [...new Set(ids)].map(id=>this.actor(id)).filter((c):c is CombatantSnapshot=>!!c);
   }
-  private slainBySpell(target:CombatantSnapshot,label:string){
+  private slainBySpell(target:CombatantSnapshot,label:string,ignoreProtection=false,sourceId?:string){
     if(!target.alive)return;
-    if(this.timedAmount(this.immortalCharges,target.id)>0){this.log(`${target.name}: Бессмертие предотвращает гибель.`,'system');return;}
-    target.hp=0;target.alive=false;target.effects=[];target.shield=0;
+    if(!ignoreProtection&&(this.timedAmount(this.immortalCharges,target.id)>0||this.faceImmortal.has(target.id))){this.log(`${target.name}: Бессмертие предотвращает гибель.`,'system');return;}
+    target.hp=0;target.alive=false;target.effects=[];target.shield=0;this.clearFaceDeath(target);
     this.spellDodges.delete(target.id);this.immortalCharges.delete(target.id);this.healingFaces.delete(target.id);this.deferredHealingFaces.delete(target.id);this.remainingExtraTurns.delete(target.id);
     this.petrifiedFaces.delete(target.id);this.decayedFaces.delete(target.id);
-    this.grownFaces.delete(target.id);this.foeFaceChanges.delete(target.id);
+    this.grownFaces.delete(target.id);this.foeFaceChanges.delete(target.id);this.spellStrength.delete(target.id);
     this.log(`${label}: «${this.shown(target)}» погибает.`,'action',{type:'strike',targetId:target.id});
+    this.relicDeath(target,sourceId);
+    if(this.reviveOnDeath(target))return;
     if(target.kind==='hero')this.transferMonsters(target.id);
+    if(target.kind==='ally'&&target.ownerId&&!this.actor(target.ownerId)?.alive)this.transferMonsters(target.ownerId);
+    if(this.foeDefinitions.get(target.id)?.name==='Гнилец')for(const id of this.livingHeroes()){
+      const hero=this.actor(id)!,power=this.foeDefinitions.get(target.id)?.abilities?.deathStrike??1;
+      this.harm(hero,power,'Гнилец после смерти',{sourceId:target.id});if(hero.alive)this.addStatus(hero,'poison',power,target.id);
+    }
+  }
+  private addFat(target:CombatantSnapshot,value:number){
+    const gain=Math.max(0,Math.min(value,500-target.maxHp));
+    target.maxHp+=gain;this.fatBonus.set(target.id,(this.fatBonus.get(target.id)??0)+gain);
+  }
+  private clearFaceDeath(target:CombatantSnapshot){
+    const original=this.deathBoundOriginal.get(target.id),faces=this.artifactFaces.get(target.id);
+    if(original&&faces){for(const [idx,face] of original)faces[idx]={...face};this.deathBoundOriginal.delete(target.id);}
+    for(const item of this.relicItems(target.id,13))item.spent=true;
+    this.temporaryRelicWords.delete(target.id);this.excessHealing.delete(target.id);
+
+    target.maxHp=Math.max(1,target.maxHp-(this.fatBonus.get(target.id)??0));this.fatBonus.delete(target.id);this.faceImmortal.delete(target.id);this.rechargeFaces.delete(target.id);
   }
   /** All spell rules resolve on the server; user input never specifies spell cost or effect. */
-  castSpell(id:string,spellId:unknown,targetId?:unknown,free=false,cleanseSelections?:unknown){
+  castSpell(id:string,spellId:unknown,targetId?:unknown,free=false,cleanseSelections?:unknown,rawScatter?:unknown){
     this.assertActive(id);
     if(typeof spellId!=='string')throw new BattleError('Заклинание не найдено.');
     const reaction=spellId==='spell-react-138'&&this.reactiveStrikes.has(id);
@@ -600,6 +784,13 @@ export class BattleSession {
       const required=Math.min(revival.amount,targets.length);
       if(!required||reviveIds.length!==required||new Set(reviveIds).size!==required||reviveIds.some(t=>typeof t!=='string'||!targets.includes(t)))throw new BattleError(`Выберите ${required} погибших героев для Воскрешения.`);
     }else if(def.target!=='none'&&(!selected||!targets.includes(selected)))throw new BattleError('Недопустимая цель заклинания.');
+    const scatterIds: string[]=[];
+    if(def.scatter&&selected){
+      const allowed=this.scatterCandidates(selected),required=Math.min(2,allowed.length);
+      const extra=rawScatter??[];
+      if(!Array.isArray(extra)||extra.length!==required||new Set(extra).size!==required||extra.some(t=>typeof t!=='string'||!allowed.includes(t)))throw new BattleError(`Выберите ${required} соседних целей для Разброса.`);
+      scatterIds.push(...extra);
+    }else if(rawScatter!==undefined&&(!Array.isArray(rawScatter)||rawScatter.length))throw new BattleError('У этого заклинания нет Разброса.');
     if(typeof free!=='boolean')throw new BattleError('Неверный способ оплаты заклинания.');
     const cost=reaction?0:this.spellCost(id,def);
     if(free&&!this.canCastFree(id))throw new BattleError('Бесплатное заклинание недоступно.');
@@ -607,7 +798,7 @@ export class BattleSession {
     if(!free&&actor.mana<cost)throw new BattleError('Недостаточно маны.');
     const cleanMap=cleanseSelections&&typeof cleanseSelections==='object'&&!Array.isArray(cleanseSelections)?cleanseSelections as Record<string,unknown>:{};
     // Validate every recipient before paying or applying any part of the spell.
-    for(const part of def.parts.filter(p=>p.word==='cleanse'))for(const target of this.groupTargets(id,selected,part.group,!!def.scatter)){
+    for(const part of def.parts.filter(p=>p.word==='cleanse'))for(const target of this.groupTargets(id,selected,part.group,scatterIds)){
       if(target.alive)this.cleanseSelected(target,part.amount,cleanMap[target.id],def.title,true);
     }
     if(!free)actor.mana-=cost;
@@ -616,11 +807,11 @@ export class BattleSession {
     const used=this.spellUses.get(id)??new Map<string,number>();
     used.set(def.id,count+1);this.spellUses.set(id,used);
     if(reaction)this.reactiveStrikes.delete(id);
-    else this.spellCasts.set(id,(this.spellCasts.get(id)??0)+1);
+    else {this.spellCasts.set(id,(this.spellCasts.get(id)??0)+1);this.floorSpellCasts++;}
     const deadBefore=new Set([...this.combatants.values()].filter(c=>!c.alive).map(c=>c.id));
     const visualTargets=new Set<string>();
-    for(const part of def.parts){
-      const recipients=revival&&part.word==='revive'?reviveIds.map(t=>this.actor(t as string)!):this.groupTargets(id,selected,part.group,!!def.scatter);
+    for(const part of [...def.parts.filter(p=>p.word==='maxhp'),...def.parts.filter(p=>p.word!=='maxhp')]){
+      const recipients=revival&&part.word==='revive'?reviveIds.map(t=>this.actor(t as string)!):this.groupTargets(id,selected,part.group,scatterIds);
       for(const target of recipients){
         if(!target.alive&&part.word!=='revive')continue;
         if(!visualTargets.has(target.id)){
@@ -633,16 +824,16 @@ export class BattleSession {
             const power=(part.amount+(def.steel?actor.shield:0))*(def.preempt&&target.hp===target.maxHp?2:1);
             this.harm(target,power,def.title,{sourceId:id,strikeWord:true});break;
           }
-          case 'heal':this.heal(target,part.amount,def.title,id);break;
+          case 'heal':this.heal(target,part.amount,def.title,id,true);break;
           case 'shield':target.shield+=part.amount;this.log(`${target.name}: щит +${part.amount}.`,'action',{type:'shield',targetId:target.id});break;
-          case 'strengthen':this.spellStrength.set(target.id,(this.spellStrength.get(target.id)??0)+part.amount);break;
+          case 'strengthen':this.addFaceStrength(target,part.amount);break;
           case 'poison':this.addStatus(target,'poison',part.amount,id);break;
           case 'weakness':this.addStatus(target,'weakness',part.amount,id);break;
-          case 'pain':this.harm(target,part.amount,`${def.title}: Боль`,{sourceId:id});break;
+          case 'pain':this.harm(target,part.amount,`${def.title}: Боль`,{sourceId:id,pain:true});break;
           case 'taunt':if(target.kind==='monster')target.ownerId=id;break;
-          case 'execute':if(target.hp<=part.amount){this.slainBySpell(target,def.title);}break;
+          case 'execute':if(target.hp<=part.amount){this.slainBySpell(target,def.title,true,id);}break;
           case 'cleanse':this.cleanseSelected(target,part.amount,cleanMap[target.id],def.title);break;
-          case 'maxhp':target.maxHp+=part.amount;break;
+          case 'maxhp':this.addFat(target,part.amount);break;
           case 'painFaces':this.addStatus(target,'paralysis',part.amount,id);break;
           case 'healFaces':if(target.kind==='hero'&&part.amount>0){
             this.healingFaces.set(target.id,(this.healingFaces.get(target.id)??0)+part.amount);
@@ -652,10 +843,10 @@ export class BattleSession {
           case 'regeneration':this.addStatus(target,'regeneration',part.amount,id);break;
           case 'dodge':this.addTimedSpellEffect(this.spellDodges,target.id,id,part.amount);break;
           case 'immortal':this.addTimedSpellEffect(this.immortalCharges,target.id,id,part.amount);this.log(`${target.name} получает бессмертие до следующего хода.`,'action');break;
-          case 'sethp':target.hp=Math.min(target.maxHp,part.amount);break;
+          case 'sethp':{const before=target.hp;target.hp=Math.min(target.maxHp,part.amount);if(before!==target.hp)this.relicAtTwo(target);break;}
           case 'revive':if(deadBefore.has(target.id)){target.alive=true;target.hp=target.maxHp;target.effects=[];this.log(`${target.name} возвращается к жизни с полным здоровьем (${target.hp} HP).`,'action',{type:'heal',targetId:target.id});}break;
           case 'extraTurn':this.remainingExtraTurns.set(target.id,(this.remainingExtraTurns.get(target.id)??0)+part.amount);break;
-          case 'kill':this.slainBySpell(target,def.title);break;
+          case 'kill':this.slainBySpell(target,def.title,false,id);break;
         }
       }
     }
@@ -672,13 +863,85 @@ export class BattleSession {
     this.checkTerminal();
   }
 
-  useArtifact(playerId:string,instanceId:unknown){
-    this.assertActive(playerId);
+  private relicChoices(id:string,postDice=false):ArtifactAction[]{
+    const hero=this.actor(id);if(!hero?.alive)return [];
+    const phase=postDice?'spell':this.phase;
+    const current=this.activePlayer()===id&&['roll','choose','spell'].includes(phase)&&this.deadlineAt!==null&&this.now()<this.deadlineAt;
+    const results:ArtifactAction[]=[];
+    for(const item of this.inventories.get(id)??[]){
+      if(item.spent||!item.id.startsWith('artifact-v4-'))continue;
+      const row=Number(item.id.slice(-3));
+      const option:ArtifactAction={instanceId:item.instanceId,kind:'use',available:current};
+      if(row===52||row===122){
+        option.charges=this.excessHealing.get(id)?.[row===52?'strike':'mana']??0;
+        if(row===52){option.kind='target';option.targets=this.possibleTargets(id,{kind:'strike',value:1,label:'Удар'});}
+        option.available=current&&option.charges>0&&(row!==52||!!option.targets?.length);
+      }else if(row===139){option.available=current&&phase==='choose'&&!this.thirdRollUsed.has(id)&&!this.forcedCubeAction;}
+      else if(row===213){option.kind='face';option.faceIndices=this.computedFaces(id).flatMap((f,i)=>f.blocked?[]:[i]);option.available=current&&phase==='roll'&&option.faceIndices.length>0;}
+      else if(row===146){option.kind='cleanse';option.amount=Math.min(item.amount??20,this.cleanseable(hero).reduce((n,e)=>n+e.amount,0));option.available=current&&option.amount>0;}
+      else if(row===284){option.kind='target';option.targets=this.possibleTargets(id,{kind:'strike',value:0,label:'Оглушение'});option.available=current&&option.targets.length>0;}
+      else if(row===285){option.available=['roll','choose','target','spell','enemy'].includes(this.phase)&&!postDice; if(postDice)option.available=current;}
+      else if(row===353){option.kind='target';option.targets=this.playerIds.filter(t=>this.actor(t)&&!this.actor(t)!.alive);option.count=Math.min(item.amount??1,option.targets.length);option.available=current&&option.count>0;}
+      else if([92,144,214].includes(row)){option.available=current&&['roll','choose'].includes(phase);}
+      else if(![77,145,147,208,278,286,354].includes(row))continue;
+      results.push(option);
+    }
+    return results;
+  }
+  private forceFace(id:string,index:number,rolled:boolean){
+    this.forcedCubeAction=true;this.dice=[index+1,index+1];this.phase='choose';
+    const face=this.computedFaces(id)[index]!;
+    if(face.blocked){this.pendingAction={kind:'empty',value:0,label:'Перезарядка · недоступная грань'};this.completeAction(id);return;}
+    this.finteQueue=rolled&&face.words?.includes('финт')?[index]:[];this.finteInProgress=false;
+    this.nextFinte(id,this.shown(this.actor(id)!));
+  }
+  useArtifact(playerId:string,raw:unknown){
+    const data=typeof raw==='string'?{instanceId:raw}:raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
+    const instanceId=data.instanceId;
     if(typeof instanceId!=='string')throw new BattleError('Неверный артефакт.');
     const item=this.inventories.get(playerId)?.find(x=>x.instanceId===instanceId);
-    if(!item||item.spent||item.kind!=='consumable')throw new BattleError('Расходуемый артефакт недоступен.');
+    if(!item||item.spent)throw new BattleError('Артефакт недоступен.');
+    const choice=this.relicChoices(playerId).find(x=>x.instanceId===instanceId);
+    if(!choice||item.id!=='artifact-v4-285')this.assertActive(playerId);
+    if(choice){
+      if(!choice.available)throw new BattleError('Артефакт недоступен в текущей фазе.');
+      const hero=this.actor(playerId)!;
+      const targetIds=Array.isArray(data.targetIds)?data.targetIds:[data.targetId];
+      if(choice.kind==='target'&&(targetIds.length!==(choice.count??1)||new Set(targetIds).size!==targetIds.length||targetIds.some(t=>typeof t!=='string'||!choice.targets?.includes(t))))throw new BattleError('Недопустимая цель артефакта.');
+      if(choice.kind==='face'&&(!Number.isInteger(data.faceIndex)||!choice.faceIndices?.includes(Number(data.faceIndex))))throw new BattleError('Выберите доступную грань.');
+      if(choice.kind==='cleanse')this.cleanseSelected(hero,choice.amount??0,data.cleanseSelections,item.title,true);
+      const row=Number(item.id.slice(-3));
+      if(row===52||row===122){
+        const excess=this.excessHealing.get(playerId)!;
+        if(row===52){excess.strike--;this.harm(this.actor(targetIds[0] as string)!,item.amount??1,item.title,{sourceId:playerId,strikeWord:true});}
+        else{excess.mana--;hero.mana+=item.amount??1;}
+        this.checkTerminal();return;
+      }
+      if(row===139){
+        const roll=this.die();if(!Number.isInteger(roll)||roll<1||roll>6)throw new BattleError('Ошибка броска кубика.');
+        this.thirdRollUsed.add(playerId);const n=this.relicRoll(playerId,roll);this.log(`${hero.name}: третий бросок ${n}, обязательное применение.`,'dice');this.forceFace(playerId,n-1,true);return;
+      }
+      if(row===213){item.spent=true;this.log(`${hero.name}: артефакт заменяет бросок выбором грани.`,'action');this.forceFace(playerId,Number(data.faceIndex),false);return;}
+      if(row===145||row===278){this.summonAlly(playerId,row===145?1:3);item.spent=true;return;}
+      if(row===146){item.spent=true;this.cleanseSelected(hero,choice.amount??0,data.cleanseSelections,item.title);return;}
+      if(row===284){item.spent=true;this.addStatus(this.actor(targetIds[0] as string)!,'stun',1,playerId);return;}
+      if(row===285){item.spent=true;this.faceImmortal.add(playerId);this.log(`${hero.name}: СамоБессмертие до следующего хода.`,'action');return;}
+      if(row===353){item.spent=true;for(const id of targetIds as string[]){const c=this.actor(id)!;c.alive=true;c.hp=c.maxHp;c.shield=0;c.effects=[];this.log(`${c.name}: воскрешён артефактом.`,'action',{type:'heal',targetId:id});}return;}
+    }
+
+    if(item.kind!=='consumable')throw new BattleError('Расходуемый артефакт недоступен.');
     item.spent=true;
-    this.heal(this.actor(playerId)!,item.amount??0,`Артефакт «${item.title}»`,playerId);
+    const hero=this.actor(playerId)!,amount=item.amount??0;
+    switch(item.id){
+      case 'artifact-v4-077':hero.mana+=amount;break;
+      case 'artifact-v4-092':case 'artifact-v4-144':{
+        const words=this.temporaryRelicWords.get(playerId)??new Set<string>();words.add(item.id.endsWith('092')?'буйство':'самолечение');this.temporaryRelicWords.set(playerId,words);break;}
+      case 'artifact-v4-147':case 'artifact-v4-286':this.addStatus(hero,'regeneration',amount,playerId);break;
+      case 'artifact-v4-208':for(const id of this.livingHeroes())this.actor(id)!.mana+=amount;break;
+      case 'artifact-v4-214':this.addFaceStrength(hero,amount);break;
+      case 'artifact-v4-354':this.remainingExtraTurns.set(playerId,(this.remainingExtraTurns.get(playerId)??0)+amount);break;
+      default:this.heal(hero,amount,`Артефакт «${item.title}»`,playerId);break;
+    }
     this.log(`${this.actor(playerId)?.name}: артефакт израсходован.`, 'action');
   }
 
@@ -707,8 +970,9 @@ export class BattleSession {
     const field=data.field as 'hp'|'maxHp'|'shield'|'mana'|'maxMana';
     const value=Number(data.value);
     if(field==='hp' && value>entity.maxHp)throw new BattleError('Здоровье не может превышать максимум.');
-    entity[field]=value;
+    const before=entity.hp;entity[field]=value;
     if(field==='maxHp')entity.hp=Math.min(entity.hp,entity.maxHp);
+    if(before!==entity.hp)this.relicAtTwo(entity);
     this.log(`[ТЕСТ] ${entity.name}: ${field} = ${value}.`,'system');
   }
   debugSetFace(input:unknown){
@@ -740,8 +1004,9 @@ export class BattleSession {
     const def=defs[data.word]!;
     faces[Number(data.index)]={kind:def.kind,value:data.word==='empty'?0:value,label:def.label};
     this.artifactFaces.set(data.playerId,faces);
+    this.deathBoundOriginal.get(data.playerId)?.delete(Number(data.index));
     this.decayedFaces.get(data.playerId)?.delete(Number(data.index));
-    this.grownFaces.get(data.playerId)?.delete(Number(data.index));
+    this.grownFaces.get(data.playerId)?.delete(Number(data.index));this.rechargeFaces.get(data.playerId)?.delete(Number(data.index));
     this.log(`[ТЕСТ] Грань ${Number(data.index)+1} изменена: ${def.label}.`,'system');
   }
   debugApplyStatus(input:unknown){
@@ -777,6 +1042,7 @@ export class BattleSession {
     this.dice=[Number(data.first),Number(data.second)];
     this.phase='choose';
     this.log(`[ТЕСТ] Выданы результаты: ${data.first} и ${data.second}.`,'dice');
+    this.startRolledFaces(this.activePlayer()!,this.shown(this.actor(this.activePlayer()!)!));
   }
   debugReplaceFoe(input:unknown){
     this.debugActiveBattle();
@@ -784,10 +1050,12 @@ export class BattleSession {
     const data=input as Record<string,unknown>;
     const entity=this.debugCombatant(data.id);
     if(entity.kind==='hero')throw new BattleError('Героя нельзя заменить монстром.');
+    if(entity.kind==='ally')throw new BattleError('Союзного монстра нельзя заменить противником.');
     if(typeof data.foeId!=='string')throw new BattleError('Выберите противника.');
     const def=this.foes.find(foe=>foe.id===data.foeId&&foe.boss===(entity.kind==='boss'));
     if(!def)throw new BattleError('Противник не найден в каталоге.');
     this.foeDefinitions.set(entity.id,def);
+    this.fatBonus.delete(entity.id);this.faceImmortal.delete(entity.id);this.spellStrength.delete(entity.id);
     entity.name=def.name;entity.maxHp=def.hp;entity.hp=def.hp;
     entity.alive=true;entity.shield=0;entity.mana=0;entity.effects=[];
     this.hitUntilTurn.delete(entity.id);this.foeFaceChanges.delete(entity.id);
@@ -795,7 +1063,7 @@ export class BattleSession {
     this.log(`[ТЕСТ] ${entity.kind==='boss'?'Босс':'Монстр'} заменён на «${entity.name}» (${entity.hp} HP).`,'system',{type:'turn',targetId:entity.id});
   }
   debugExtendTurn(input:unknown){
-    if(!['roll','choose','target','spell'].includes(this.phase))throw new BattleError('Продлить можно только ход героя.');
+    if(!['roll','choose','target','spell','summon'].includes(this.phase))throw new BattleError('Продлить можно только ход героя или союзного монстра.');
     if(!Number.isInteger(input)||Number(input)<10||Number(input)>600)throw new BattleError('Добавьте от 10 до 600 секунд.');
     this.deadlineAt=Math.max(this.deadlineAt??this.now(),this.now())+Number(input)*1000;
     this.log(`[ТЕСТ] Таймер продлён на ${input} сек.`,'system');
@@ -806,8 +1074,39 @@ export class BattleSession {
     if(this.phase!=='roll')throw new BattleError('Кубики уже брошены. Выберите результат.');
     const first=this.die(),second=this.die();
     if(![first,second].every(v=>Number.isInteger(v)&&v>=1&&v<=6))throw new BattleError('Ошибка броска кубиков.');
-    this.dice=[first,second];this.phase='choose';
-    this.log(`${name} бросает два кубика: ${first} и ${second}.`,'dice');
+    this.dice=[this.relicRoll(id,first),this.relicRoll(id,second)];this.phase='choose';
+    this.log(`${name} бросает два кубика: ${this.dice[0]} и ${this.dice[1]}.`,'dice');
+    this.startRolledFaces(id,name);
+  }
+  private startRolledFaces(id:string,name:string){
+    const faces=this.computedFaces(id),rolled=(this.dice??[]).map(n=>n-1);
+    this.finteQueue=rolled.filter(idx=>!faces[idx]?.blocked&&faces[idx]?.words?.includes('финт'));
+    this.finteInProgress=false;
+    if(rolled.length&&rolled.every(idx=>faces[idx]?.blocked)){
+      this.log(`${name}: обе выпавшие грани на перезарядке; доступного действия нет.`,'action');
+      this.pendingAction={kind:'empty',value:0,label:'Перезарядка · нет доступных граней'};this.completeAction(id);return;
+    }
+    this.nextFinte(id,name);
+  }
+  private nextFinte(id:string,name:string):void{
+    const idx=this.finteQueue.shift();
+    if(idx===undefined){this.finteInProgress=false;this.pendingAction=null;this.phase='choose';if(this.forcedCubeAction)this.choose(id,0,name);return;}
+    const face=this.computedFaces(id)[idx];
+    if(!face?.words||face.blocked)return this.nextFinte(id,name);
+    this.finteInProgress=true;
+    this.log(`${name}: Финт — дополнительное применение грани ${idx+1}.`,'action');
+    this.beginWordFace(id,{kind:face.kind,value:face.value,label:face.label,faceIndex:idx,words:[...face.words],automatic:'finte'},name);
+  }
+  private beginWordFace(id:string,action:PendingAction,name:string){
+    this.pendingAction=action;
+    const words=action.words??[];
+    if(words.includes('воскрешение'))action.reviveCount=Math.min(action.value,this.playerIds.filter(t=>this.actor(t)&&!this.actor(t)!.alive).length);
+    if(words.includes('все монстры'))action.optionalHeroIds=this.livingHeroes();
+    const mass=massRecipients(words,[...this.combatants.values()]);
+    if(mass!==null){this.applyWordFace(id,action,mass,name);return;}
+    if(!hasSelectedWord(words)){this.applyWordFace(id,action,[],name);return;}
+    this.phase='target';
+    if(!this.possibleTargets(id,action).length)this.applyWordFace(id,action,[],name);
   }
   choose(id:string,index:unknown,name:string){
     this.assertActive(id);
@@ -816,8 +1115,10 @@ export class BattleSession {
     const faceIndex=this.dice[index]-1;
     const face=this.computedFaces(id)[faceIndex];
     if(!face)throw new BattleError('У героя отсутствует выбранная грань.');
+    if(face.blocked)throw new BattleError('Эта грань на перезарядке. Выберите другой кубик.');
     this.log(`${name} выбирает «${face.label}» (грань ${faceIndex+1}).`,'action');
-    this.pendingAction={kind:face.kind,value:face.value,label:face.label,faceIndex};
+    this.pendingAction={kind:face.kind,value:face.value,label:face.label,faceIndex,...(this.forcedCubeAction?{automatic:'forced' as const}:{}),...(face.words?{words:[...face.words]}:{})};
+    if(face.words){this.beginWordFace(id,this.pendingAction,name);return;}
     if(face.kind==='special'){
       if(face.label.includes('СамоУворот')){
         addEffect(this.actor(id)!,'dodge',face.value,id);
@@ -837,9 +1138,9 @@ export class BattleSession {
       this.completeAction(id);return;
     }
     if(face.kind==='mana'){
-      const target=this.actor(id)!;target.mana+=face.value;
+      const target=this.actor(id)!;this.gainFaceMana(id,face.value);
       this.log(`${name} получает ${face.value} маны (сейчас ${target.mana}).`,'action',{type:'mana',targetId:id});
-      if(face.label.toLocaleLowerCase('ru-RU').includes('боль'))this.harm(target,face.value,`${name} · Боль`,{sourceId:id});
+      if(face.label.toLocaleLowerCase('ru-RU').includes('боль'))this.harm(target,face.value,`${name} · Боль`,{sourceId:id,pain:true});
       this.completeAction(id);return;
     }
     if(face.kind==='empty'){
@@ -849,7 +1150,7 @@ export class BattleSession {
     this.phase='target';
     if(!this.possibleTargets(id,this.pendingAction).length){
       if(this.pendingAction.label.toLocaleLowerCase('ru-RU').includes('мана')){
-        this.actor(id)!.mana+=this.pendingAction.value;
+        this.gainFaceMana(id,this.pendingAction.value);
         this.log(`${name} получает ${this.pendingAction.value} маны от грани.`, 'action',{type:'mana',targetId:id});
       }
       this.log('Нет доступных целей; действие завершено без эффекта.','system');
@@ -859,25 +1160,53 @@ export class BattleSession {
   cancelChoice(id:string){
     this.assertActive(id);
     if(this.phase!=='target'||!this.dice||!this.pendingAction)throw new BattleError('Отменить можно только выбор цели до применения действия.');
+    if(this.pendingAction.automatic)throw new BattleError('Дополнительное действие необходимо завершить.');
     this.phase='choose';this.pendingAction=null;
     this.log('Выбор грани отменён. Можно выбрать другой выпавший результат.','system');
   }
 
   private addStatus(target:CombatantSnapshot,kind:Parameters<typeof addEffect>[1],amount:number,source?:string){
     if(!target.alive||amount<=0)return;
+    if(kind==='poison'&&this.relic(target.id,72))return;
+    if(kind==='weakness'){const strength=this.spellStrength.get(target.id)??0;const cancelled=Math.min(strength,amount);if(cancelled){this.spellStrength.set(target.id,strength-cancelled);amount-=cancelled;}if(amount<=0)return;}
     addEffect(target,kind,amount,source);
     const names:Record<string,string>={poison:'Яд',weakness:'Слабость',stun:'Оглушение',sleep:'Сон',paralysis:'Паралич',dodge:'Уворот',regeneration:'Регенерация',decay:'Гниение',petrified:'Окаменение'};
     this.log(`«${this.shown(target)}»: ${names[kind]}${['stun','sleep','paralysis','petrified'].includes(kind)?'':` ${amount}`}.`,'action',{type:'mana',targetId:target.id});
     this.telemetry?.({type:'status',floor:this.floor,sourceId:source??null,targetId:target.id,status:kind,amount});
   }
-  private heal(target:CombatantSnapshot,amount:number,label:string,sourceId?:string){
+  private heal(target:CombatantSnapshot,amount:number,label:string,sourceId?:string,healingWord=false){
     if(!target.alive)return;
-    const value=Math.min(Math.max(0,amount),target.maxHp-target.hp);
+    const effective=Math.max(0,amount+(healingWord?this.relicValue(target.id,69):0));
+    const before=target.hp,value=Math.min(effective,target.maxHp-target.hp);
     target.hp+=value;
+    if(healingWord&&sourceId&&this.activePlayer()===sourceId&&['roll','choose','target','spell'].includes(this.phase)&&effective>value){
+      const counts=this.excessHealing.get(sourceId)??{strike:0,mana:0};
+      if(this.relic(sourceId,52))counts.strike+=effective-value;
+      if(this.relic(sourceId,122))counts.mana+=effective-value;
+      if(counts.strike||counts.mana)this.excessHealing.set(sourceId,counts);
+    }
     this.telemetry?.({type:'heal',floor:this.floor,sourceId:sourceId??null,targetId:target.id,targetKind:target.kind,amount:value});
     this.log(`${label}: лечение «${this.shown(target)}» на ${value} здоровья.`,'action',{type:'heal',targetId:target.id});
+    if(before!==target.hp)this.relicAtTwo(target);
   }
-  private harm(target:CombatantSnapshot,amount:number,label:string,options:{poison?:boolean,sourceId?:string,faceIndex?:number, strikeWord?:boolean}={}){
+  private harm(target:CombatantSnapshot,amount:number,label:string,options:{poison?:boolean,sourceId?:string,faceIndex?:number,strikeWord?:boolean,reaction?:boolean,pain?:boolean}={}){
+    if(options.pain&&this.relic(target.id,210))return 0;
+    const wasAlive=target.alive;
+    const applied=this.harmCore(target,amount,label,options);
+    if(applied>0&&target.alive)this.relicAtTwo(target);
+    if(target.alive&&applied>0&&options.strikeWord&&this.relic(target.id,138))target.maxHp=Math.min(500,target.maxHp+this.relicValue(target.id,138));
+    const attacker=options.sourceId?this.actor(options.sourceId):undefined;
+    if(wasAlive&&target.alive&&attacker?.alive&&attacker.id!==target.id&&options.strikeWord&&!options.reaction){
+      for(const row of [37,176,177,317]){
+        const n=this.relicValue(target.id,row);if(!n||!attacker.alive)continue;
+        this.harm(attacker,n,'Ответный удар',{sourceId:target.id,strikeWord:true,reaction:true});
+        if(row===177)this.heal(target,n,'Ответное самолечение',target.id,true);
+        if(row===317&&attacker.alive){this.addStatus(attacker,'poison',n,target.id);this.addStatus(attacker,'weakness',n,target.id);}
+      }
+    }
+    return applied;
+  }
+  private harmCore(target:CombatantSnapshot,amount:number,label:string,options:{poison?:boolean,sourceId?:string,faceIndex?:number,strikeWord?:boolean,pain?:boolean}={}){
     if(!target.alive||amount<=0)return 0;
     const def=this.foeDefinitions.get(target.id);
     // Sleep is removed by the word «Удар» even when dodged or fully shielded.
@@ -899,16 +1228,24 @@ export class BattleSession {
     }
     let damage=options.poison?amount:Math.max(0,amount-armorFor(def));
     if(!options.poison && hasFoeTrait(def,'Прочность:')) damage=Math.min(def?.abilities?.sturdy??1,damage);
+    if(target.kind==='hero'&&!options.poison&&!options.pain&&options.sourceId!==target.id){
+      for(const ally of this.allies(target.id)){
+        if(damage<=0)break;
+        const before=ally.hp+ally.shield+armorFor(this.foeDefinitions.get(ally.id));
+        this.harm(ally,damage,'Защита призванным монстром',{sourceId:options.sourceId,strikeWord:options.strikeWord});
+        damage=ally.alive?0:Math.max(0,damage-before);
+      }
+    }
     const absorbed=options.poison?0:Math.min(target.shield,damage);
     if(!options.poison)target.shield-=absorbed;
     let applied=Math.min(target.hp,Math.max(0,damage-absorbed));
-    const immortal=this.timedAmount(this.immortalCharges,target.id);
+    const immortal=this.timedAmount(this.immortalCharges,target.id)+(this.faceImmortal.has(target.id)?1:0);
     if(immortal>0&&applied>=target.hp&&target.hp>0){
       applied=target.hp-1;
       this.log(`${target.name}: Бессмертие спасает от смертельного удара.`,'system');
     }
     target.hp-=applied;
-    if(target.hp===0){target.alive=false;target.effects=[];}
+    if(target.hp===0){target.alive=false;target.effects=[];this.clearFaceDeath(target);}
     this.telemetry?.({type:'damage',floor:this.floor,sourceId:options.sourceId??null,targetId:target.id,targetKind:target.kind,targetName:target.name,label,attempted:amount,applied,shieldAbsorbed:absorbed,damageType:options.poison?'poison':'strike',dodged:false,killed:!target.alive});
     this.log(`${label} → «${this.shown(target)}»: ${applied} ${options.poison?'яда':'урона'}${absorbed?`, щит поглотил ${absorbed} (осталось ${target.shield})`:''}.`,'action',{type:'strike',targetId:target.id});
     if(applied>0 && target.kind==='boss' && target.name==='Лич' && !this.lichSummoned && target.hp<=target.maxHp/2){
@@ -926,9 +1263,12 @@ export class BattleSession {
     }
     if(!target.alive){
       this.spellDodges.delete(target.id);this.immortalCharges.delete(target.id);this.healingFaces.delete(target.id);this.deferredHealingFaces.delete(target.id);this.remainingExtraTurns.delete(target.id);
-      this.petrifiedFaces.delete(target.id);this.decayedFaces.delete(target.id);this.grownFaces.delete(target.id);this.foeFaceChanges.delete(target.id);
+      this.petrifiedFaces.delete(target.id);this.decayedFaces.delete(target.id);this.grownFaces.delete(target.id);this.foeFaceChanges.delete(target.id);this.spellStrength.delete(target.id);
       this.log(`${this.shown(target)} погибает.`,'system');
+      this.relicDeath(target,options.sourceId);
+      if(this.reviveOnDeath(target))return applied;
       if(target.kind==='hero')this.transferMonsters(target.id);
+      if(target.kind==='ally'&&target.ownerId&&!this.actor(target.ownerId)?.alive)this.transferMonsters(target.ownerId);
       if(def?.name==='Гнилец')for(const id of this.livingHeroes()){
         const hero=this.actor(id)!;this.harm(hero,def.abilities?.deathStrike??1,'Гнилец после смерти',{sourceId:target.id});
         if(hero.alive)this.addStatus(hero,'poison',def.abilities?.deathStrike??1,target.id);
@@ -937,21 +1277,105 @@ export class BattleSession {
     return applied;
   }
   private transferMonsters(id:string){
+    if(this.allies(id).length)return;
     const idx=this.playerIds.indexOf(id);
-    const next=[...this.playerIds.slice(idx+1),...this.playerIds.slice(0,idx)].find(p=>this.actor(p)?.alive);
+    const next=[...this.playerIds.slice(idx+1),...this.playerIds.slice(0,idx)].find(p=>this.participating(p));
     if(!next)return;
     for(const c of this.combatants.values())if(c.kind==='monster'&&c.alive&&c.ownerId===id){
       c.ownerId=next;
       this.log(`${c.name} переходит к следующему живому герою.`,'system');
     }
   }
+  /** Structured face path: selected and mass targets share the same pre-action calculation. */
+  private applyWordFace(id:string,pending:PendingAction,targets:CombatantSnapshot[],name:string,cleanMap:Record<string,unknown>={}){
+    const source=this.actor(id)!;
+    const table=[...this.combatants.values()];
+    const words=new Set(pending.words??[]);
+    const actions=targets.map(target=>({target,value:facePower(pending,source,target,table),stun:target.hp<=source.hp}));
+    const ownPower=actions.length===1?actions[0]!.value:facePower(pending,source,source,table);
+    for(const {target,value} of actions)if(words.has('очищение'))this.cleanseSelected(target,value,cleanMap[target.id],name,true);
+    // Stun compares HP before any mutation, including a simultaneous strike.
+    for(const action of actions)if(words.has('оглушение')&&action.stun)this.addStatus(action.target,'stun',1,id);
+    for(const {target,value} of actions){
+      if(words.has('воскрешение')){if(!target.alive&&target.kind==='hero'){target.alive=true;target.hp=target.maxHp;target.effects=[];target.shield=0;this.log(`${target.name} воскресает с полным здоровьем.`,'action',{type:'heal',targetId:target.id});}continue;}
+      if(!target.alive)continue;
+      if(words.has('удар'))this.harm(target,value,name,{sourceId:id,faceIndex:pending.faceIndex,strikeWord:true});
+      if(!target.alive)continue;
+      if(words.has('казнь')&&target.hp<=value){this.slainBySpell(target,name,true,id);continue;}
+      if(words.has('жир'))this.addFat(target,value);
+      if(words.has('бессмертие'))this.faceImmortal.add(target.id);
+      if(words.has('очищение'))this.cleanseSelected(target,value,cleanMap[target.id],name);
+      if(words.has('лечение'))this.heal(target,value,name,id,true);
+      if(words.has('насмешка')&&target.kind==='monster')target.ownerId=id;
+      if(words.has('щит')){target.shield+=value;this.log(`${name}: «${target.name}» получает ${value} щита.`,'action',{type:'shield',targetId:target.id});}
+      if(words.has('яд'))this.addStatus(target,'poison',value,id);
+      if(words.has('слабость'))this.addStatus(target,'weakness',value,id);
+      if(words.has('уворот'))this.addStatus(target,'dodge',value,id);
+      if(words.has('регенерация'))this.addStatus(target,'regeneration',value,id);
+      if(words.has('усиление'))this.addFaceStrength(target,value);
+    }
+    if(source.alive){
+      if(words.has('жир')&&!targets.length&&!hasSelectedWord([...words]))this.addFat(source,ownPower);
+      if(words.has('самолечение'))this.heal(source,ownPower,name,id,true);
+      if(words.has('самощит')){source.shield+=ownPower;this.log(`${name}: Самощит ${ownPower}.`,'action',{type:'shield',targetId:id});}
+      if(words.has('самоуворот'))this.addStatus(source,'dodge',ownPower,id);
+      if(words.has('боль'))this.harm(source,ownPower,`${name} · Боль`,{sourceId:id,pain:true});
+      if(source.alive&&words.has('мана')){this.gainFaceMana(id,ownPower);this.log(`${name}: +${ownPower} маны.`,'action',{type:'mana',targetId:id});}
+    }
+    // Each actual use updates Growth, Decay and Recharge; Finte/Rage do not end the turn.
+    this.pendingAction={...pending,value:ownPower};
+    this.applyFaceAftermath(id,this.pendingAction);
+    const resolved={...this.pendingAction,faceIndex:undefined};
+    this.pendingAction=resolved;
+    if(!source.alive||this.livingEnemies().length===0){this.finteQueue=[];this.finteInProgress=false;this.completeAction(id);return;}
+    if(source.alive&&words.has('буйство')&&actions.some(a=>!a.target.alive)&&pending.faceIndex!==undefined){
+      const face=this.computedFaces(id)[pending.faceIndex];
+      if(face?.words){
+        const repeat:PendingAction={kind:face.kind,value:face.value,label:face.label,faceIndex:pending.faceIndex,words:[...face.words],automatic:'rage'};
+        if(this.possibleTargets(id,repeat).length){this.log(`${name}: Буйство — повторное применение грани.`,'action');this.beginWordFace(id,repeat,name);return;}
+      }
+    }
+    if(this.finteInProgress&&source.alive){this.nextFinte(id,name);return;}
+    this.finteQueue=[];this.finteInProgress=false;
+    this.healingFaces.delete(id);
+    this.completeAction(id);
+  }
+  private addFaceStrength(target:CombatantSnapshot,value:number){
+    const cancelled=Math.min(statusValue(target,'weakness'),value);
+    if(cancelled)consumeEffect(target,'weakness',cancelled);
+    const remainder=value-cancelled;
+    if(remainder>0)this.spellStrength.set(target.id,(this.spellStrength.get(target.id)??0)+remainder);
+    this.log(`${target.name}: Усиление ${value}.`,'action');
+  }
   target(id:string,rawTargetId:unknown,name:string){
+    if(this.phase==='summon'){
+      const targetId=typeof rawTargetId==='string'?rawTargetId:rawTargetId&&typeof rawTargetId==='object'?(rawTargetId as {targetId?:unknown}).targetId:undefined;
+      if(typeof targetId!=='string')throw new BattleError('Выберите цель союзного монстра.');
+      this.resolveAllyTurn(id,targetId);return;
+    }
     this.assertActive(id);
     if(this.phase!=='target'||!this.pendingAction)throw new BattleError('Сначала выберите грань с действием.');
     const input=typeof rawTargetId==='string'?{targetId:rawTargetId}:rawTargetId && typeof rawTargetId==='object'?rawTargetId as {targetId?:unknown;scatterIds?:unknown;cleanseSelections?:unknown}:{};
     if(typeof input.targetId!=='string'||!this.possibleTargets(id,this.pendingAction).includes(input.targetId))throw new BattleError('Недопустимая цель для выбранного действия.');
     const pending=this.pendingAction;
     const target=this.actor(input.targetId)!;
+    if(pending.words){
+      const targets=[target];
+      if(pending.words.includes('все монстры')){
+        const optional=input.scatterIds??[];
+        if(!Array.isArray(optional)||new Set(optional).size!==optional.length||optional.some(t=>typeof t!=='string'||!this.livingHeroes().includes(t)))throw new BattleError('Недопустимые дополнительные герои.');
+        targets.splice(0,1,...this.livingEnemies(),...optional.map(t=>this.actor(t as string)!));
+      }else if(pending.words.includes('воскрешение')||pending.words.includes('разброс')){
+        const revive=pending.words.includes('воскрешение');
+        const allowed=revive?this.possibleTargets(id,pending).filter(t=>t!==target.id):this.scatterCandidates(target.id);
+        const count=revive?Math.max(0,Math.min(pending.value,allowed.length+1)-1):Math.min(2,allowed.length);
+        const extra=input.scatterIds??[];
+        if(!Array.isArray(extra)||extra.length!==count||new Set(extra).size!==count||extra.some(t=>typeof t!=='string'||!allowed.includes(t)))throw new BattleError(`Выберите ${count} дополнительных целей.`);
+        targets.push(...extra.map(t=>this.actor(t as string)!));
+      }
+      const cleanMap=input.cleanseSelections&&typeof input.cleanseSelections==='object'&&!Array.isArray(input.cleanseSelections)?input.cleanseSelections as Record<string,unknown>:{};
+      this.applyWordFace(id,pending,targets,name,cleanMap);return;
+    }
     if(pending.kind==='strike'||pending.kind==='heal'||pending.kind==='shield'){
       const targets=[target];
       const parts=pending.label.split(',').map(x=>x.trim().toLocaleLowerCase('ru-RU'));
@@ -963,29 +1387,16 @@ export class BattleSession {
           throw new BattleError(`Выберите ${count} соседних целей для Разброса.`);
         targets.push(...input.scatterIds.map(x=>this.actor(x as string)!));
       }
-      // Validate ALL cleansing choices before mutating anyone.
-      if(parts.includes('очищение')){
+      // Validate all selected effects, including face-local effects, before mutation.
+      if(parts.includes('очищение'))for(const victim of targets){
         const selected=input.cleanseSelections;
-        for(const victim of targets){
-          const need=Math.min(pending.value,this.cleanseable(victim).reduce((n,e)=>n+e.amount,0));
-          if(!need)continue;
-          const values=(selected && typeof selected==='object' && !Array.isArray(selected))
-            ? (selected as Record<string,unknown>)[victim.id]:undefined;
-          if(!values||typeof values!=='object'||Array.isArray(values))throw new BattleError('Выберите эффекты для очищения.');
-          const allocation=values as Record<string,unknown>;
-          let sum=0;
-          for(const [kind,value] of Object.entries(allocation)){
-            const effect=this.cleanseable(victim).find(e=>e.kind===kind);
-            if(!effect||!Number.isInteger(value)||Number(value)<0||Number(value)>effect.amount)throw new BattleError('Неверное распределение очищения.');
-            sum+=Number(value);
-          }
-          if(sum!==need)throw new BattleError(`Распределите ${need} единиц очищения для «${victim.name}».`);
-        }
+        const values=selected&&typeof selected==='object'&&!Array.isArray(selected)?(selected as Record<string,unknown>)[victim.id]:undefined;
+        this.cleanseSelected(victim,pending.value,values,name,true);
       }
       for(const victim of new Map(targets.map(t=>[t.id,t])).values()){
         if(!victim.alive)continue;
         if(pending.kind==='strike')this.harm(victim,pending.value,name,{sourceId:id,faceIndex:pending.faceIndex,strikeWord:true});
-        if(pending.kind==='heal')this.heal(victim,pending.value,name,id);
+        if(pending.kind==='heal')this.heal(victim,pending.value,name,id,true);
         if(pending.kind==='shield'){
           victim.shield+=pending.value;
           this.log(`${name}: «${victim.name}» получает ${pending.value} щита (всего ${victim.shield}).`,'action',{type:'shield',targetId:victim.id});
@@ -999,15 +1410,15 @@ export class BattleSession {
           }
           // Mana always belongs to the owner of the face, not its target.
           if(parts.includes('щит')&&pending.kind!=='shield'){victim.shield+=pending.value;}
-          if(parts.includes('лечение')&&pending.kind!=='heal')this.heal(victim,pending.value,name,id);
+          if(parts.includes('лечение')&&pending.kind!=='heal')this.heal(victim,pending.value,name,id,true);
         }
       }
       const self=this.actor(id)!;
-      if(parts.includes('мана')){self.mana+=pending.value;this.log(`${name}: +${pending.value} маны (сейчас ${self.mana}).`,'action',{type:'mana',targetId:id});}
+      if(parts.includes('мана')){this.gainFaceMana(id,pending.value);this.log(`${name}: +${pending.value} маны (сейчас ${self.mana}).`,'action',{type:'mana',targetId:id});}
       if(parts.includes('самощит'))self.shield+=pending.value;
-      if(parts.includes('самолечение'))this.heal(self,pending.value,name,id);
+      if(parts.includes('самолечение'))this.heal(self,pending.value,name,id,true);
       if(parts.includes('самоуворот'))this.addStatus(self,'dodge',pending.value,id);
-      if(parts.includes('боль'))this.harm(self,pending.value,`${name} · Боль`,{sourceId:id});
+      if(parts.includes('боль'))this.harm(self,pending.value,`${name} · Боль`,{sourceId:id,pain:true});
     } else if(pending.kind==='special'&&pending.label.includes('Насмешка')){
       const hero=this.actor(id)!;
       hero.shield+=pending.value;
@@ -1017,27 +1428,38 @@ export class BattleSession {
     this.completeAction(id);
   }
   private applyStartOfTurn(c:CombatantSnapshot){
+    this.faceImmortal.delete(c.id);
     clearEffect(c,'dodge'); // previous dodge lasts only until the start of the next own turn
+    if(c.kind==='hero'){
+      c.shield+=this.relicValue(c.id,95)+this.relicValue(c.id,235);
+      const empty=c.mana===0;
+      c.mana+=this.relicValue(c.id,57)+this.relicValue(c.id,199)+(empty?this.relicValue(c.id,58):0);
+      if(this.relic(c.id,355))for(const id of this.livingHeroes())this.heal(this.actor(id)!,this.relicValue(c.id,355),'Лечение всех героев',c.id,true);
+    }
     const regen=statusValue(c,'regeneration');
     const poison=statusValue(c,'poison');
     if(regen>0)this.heal(c,Math.max(0,regen-poison)*this.effect('regeneration','factor'),'Регенерация',c.id);
   }
   private applyEndOfTurn(c:CombatantSnapshot){
+    this.temporaryRelicWords.delete(c.id);this.excessHealing.delete(c.id);
     if(!c.alive)return;
+    if(c.kind==='hero'&&c.mana>c.maxMana){const n=(c.mana-c.maxMana)*this.relicValue(c.id,56);if(n)this.heal(c,n,'Лечение за избыточную ману',c.id);}
     const poison=statusValue(c,'poison');
     const regen=statusValue(c,'regeneration');
     const net=Math.max(0,poison-regen)*this.effect('poison','factor');
     if(net>0)this.harm(c,net,'Яд (конец хода)',{poison:true,sourceId:c.effects?.find(e=>e.kind==='poison')?.sourceId});
     clearEffect(c,'weakness');
     clearEffect(c,'paralysis');
+    this.spellStrength.delete(c.id);
+    if(c.kind==='hero')this.expireRecharge(c.id);
   }
   private checkTerminal():boolean{
     const living=this.livingHeroes();
-    if(!living.length){this.finish('party_wiped',[],'Все герои погибли. Партия окончена.');return true;}
+    if(!living.length&&!this.allies().length){this.finish('party_wiped',[],'Все герои погибли. Партия окончена.');return true;}
     // Leaving the room is distinct from dying: no departed participant can be revived.
     if(this.originalPlayerCount>=2&&this.playerIds.length===1&&living.length===1){this.finish('last_survivor',living,'Остался последний участник. Партия окончена.');return true;}
     if(this.livingEnemies().length===0){
-      if(this.floor===6)this.finish('six_floors',living,'Шестой этаж пройден! Победа отряда.');
+      if(this.floor===6)this.finish('six_floors',living.length?living:[...new Set(this.allies().map(c=>c.ownerId!))],'Шестой этаж пройден! Победа отряда.');
       else{this.phase='rest';this.deadlineAt=null;this.dice=null;this.pendingAction=null;this.pendingMonsterTurn=null;this.beginRest();}
       return true;
     }
@@ -1054,7 +1476,7 @@ export class BattleSession {
     this.finish('last_survivor',[id],`${name} решает сбежать. Партия окончена.`);
   }
   private finish(reason:NonNullable<BattleSnapshot['result']>['reason'],winnerIds:string[],message:string){
-    this.result={reason,winnerIds};this.phase='finished';this.deadlineAt=null;this.dice=null;this.pendingAction=null;this.pendingMonsterTurn=null;
+    this.activeSummonId=null;this.alliedQueue=[];this.result={reason,winnerIds};this.phase='finished';this.deadlineAt=null;this.dice=null;this.pendingAction=null;this.pendingMonsterTurn=null;
     this.log(message,'system');
   }
   private attackByEnemy(enemy:CombatantSnapshot,target:CombatantSnapshot){
@@ -1064,15 +1486,15 @@ export class BattleSession {
     if(!words.strike)return;
     // Weakness reduces the creature's CURRENT face before this action; it expires
     // after its own turn, not before the attack. This applies to both monsters and bosses.
-    const faceValue=Math.max(0,words.amount+(this.foeFaceChanges.get(enemy.id)??0)-statusValue(enemy,'weakness')*this.effect('weakness','factor'));
+    const faceValue=Math.max(0,words.amount+(this.foeFaceChanges.get(enemy.id)??0)+(this.spellStrength.get(enemy.id)??0)+(/(?:^|[^\p{L}])Поглощение(?:[^\p{L}]|$)/iu.test(def.description)?this.floorSpellCasts:0)-statusValue(enemy,'weakness')*this.effect('weakness','factor'));
     const power=faceValue+(hasFoeTrait(def,'Пиявка:')?(target.maxHp-target.hp)*(def.abilities?.leech??1):0);
     // Leech raises the value of the WHOLE face, not only the Strike word.
     let damage=power;
     if(words.dying&&enemy.hp<enemy.maxHp/2)damage*=def.abilities?.dying??2;
-    const victimIds=words.allHeroes?this.livingHeroes():[target.id];
+    const victimIds=words.allHeroes?(enemy.kind==='ally'?this.livingEnemies().map(c=>c.id):[...this.livingHeroes(),...this.allies().filter(c=>!this.actor(c.ownerId??'')?.alive).map(c=>c.id)]):[target.id];
     const fullTargets=new Set(victimIds);
     if(words.scatter){
-      for(const id of victimIds)for(const adjacent of this.neighbors(id))fullTargets.add(adjacent);
+      for(const id of victimIds)for(const adjacent of (enemy.kind==='ally'?this.scatterCandidates(id).filter(t=>t!==enemy.ownerId&&t!==enemy.id&&!(this.actor(t)?.kind==='ally'&&this.actor(t)?.ownerId===enemy.ownerId)).slice(0,2):this.neighbors(id)))fullTargets.add(adjacent);
     }
     for(const id of fullTargets){
       const victim=this.actor(id);
@@ -1092,13 +1514,13 @@ export class BattleSession {
       this.log(`${enemy.name}: ${words.growth?'Рост':'Гниение'} изменяет собственную грань после действия (${before} → ${Math.max(0,words.amount+next)}).`,'system');
     }
     if(words.selfHeal)this.heal(enemy,power,enemy.name,enemy.id);
-    if(words.pain && enemy.alive)this.harm(enemy,power,`${enemy.name} · Боль`,{sourceId:enemy.id});
-    if(enemy.alive&&statusValue(enemy,'paralysis')>0&&power>0)this.harm(enemy,power*this.effect('paralysis','factor'),'Паралич · Боль',{sourceId:enemy.effects?.find(e=>e.kind==='paralysis')?.sourceId});
+    if(words.pain && enemy.alive)this.harm(enemy,power,`${enemy.name} · Боль`,{sourceId:enemy.id,pain:true});
+    if(enemy.alive&&statusValue(enemy,'paralysis')>0&&power>0)this.harm(enemy,power*this.effect('paralysis','factor'),'Паралич · Боль',{pain:true,sourceId:enemy.effects?.find(e=>e.kind==='paralysis')?.sourceId});
     if(def.name==='Миазм' && enemy.alive)this.harm(enemy,enemy.hp,'Миазм · Смерть',{sourceId:enemy.id});
     if(def.name==='Чумной доктор')for(const c of this.livingEnemies())this.heal(c,faceValue,def.name,enemy.id);
   }
   private monsterAction(monster:CombatantSnapshot,playerId:string){
-    const target=this.actor(playerId);
+    const target=this.actor(playerId)?.alive?this.actor(playerId):this.allies(playerId)[0]??(!this.livingHeroes().length?this.allies()[0]:undefined);
     if(!target?.alive||!monster.alive)return;
     this.hitUntilTurn.delete(monster.id);
     this.applyStartOfTurn(monster);
@@ -1113,7 +1535,7 @@ export class BattleSession {
     else this.attackByEnemy(monster,target);
     if(monster.alive && def?.name==='Тень')this.addStatus(monster,'dodge',def.abilities?.dodge??1,monster.id);
     if(monster.alive && hasFoeTrait(def,'Перемещение:')){
-      const next=this.playerIds.slice(this.playerIds.indexOf(playerId)+1).concat(this.playerIds.slice(0,this.playerIds.indexOf(playerId))).find(id=>this.actor(id)?.alive);
+      const next=this.playerIds.slice(this.playerIds.indexOf(playerId)+1).concat(this.playerIds.slice(0,this.playerIds.indexOf(playerId))).find(id=>this.participating(id));
       if(next){monster.ownerId=next;this.log(`${monster.name} перемещается к следующему герою.`,'system');}
     }
     if(monster.alive)this.applyEndOfTurn(monster);
@@ -1128,7 +1550,7 @@ export class BattleSession {
     this.hitUntilTurn.delete(boss.id);
     this.applyStartOfTurn(boss);
     if(consumeEffect(boss,'stun')){this.log(`Босс «${boss.name}» оглушён и пропускает ход.`,'turn');this.applyEndOfTurn(boss);return;}
-    const candidates=this.livingHeroes();if(!candidates.length)return;
+    const candidates=this.livingHeroes();if(!candidates.length)candidates.push(...this.allies().map(c=>c.id));if(!candidates.length)return;
     this.log(`Ход босса «${boss.name}».`,'turn',{type:'turn',targetId:'boss'});
     const weakest=def.description.includes('наименьшим');
     const strongest=def.description.includes('наибольшим');
@@ -1140,30 +1562,30 @@ export class BattleSession {
     if(boss.alive && boss.name==='Прокаженный'){
       for(const id of this.livingHeroes()){
         const hero=this.actor(id)!;hero.maxHp=Math.max(1,hero.maxHp-(def.abilities?.plague??1));
-        hero.hp=Math.min(hero.hp,hero.maxHp);
+        const before=hero.hp;hero.hp=Math.min(hero.hp,hero.maxHp);if(before!==hero.hp)this.relicAtTwo(hero);
         this.log(`Чума: «${hero.name}» теряет ${def.abilities?.plague??1} к максимальному здоровью.`,'action',{type:'strike',targetId:id});
       }
     }
     if(boss.alive)this.applyEndOfTurn(boss);
   }
-  private completeAction(id:string,resetMisses=true){
-    if(resetMisses)this.consecutiveMisses.set(id,0);
+  private applyFaceAftermath(id:string,action:PendingAction){
     const source=this.actor(id);
-    if(source && this.pendingAction?.faceIndex !== undefined){
-      const idx=this.pendingAction.faceIndex;
-      const action=this.pendingAction;
+    if(source && action.faceIndex !== undefined){
+      const idx=action.faceIndex;
       const selfHeal=this.healingFaces.get(id)??0;
       if(source.alive&&selfHeal>0){
         const nativeSelfHeal=action.label.toLocaleLowerCase('ru-RU').includes('самолечение');
         if(action.value>0&&!nativeSelfHeal)this.heal(source,action.value*selfHeal,'Самолечение каждой грани',id);
-        this.healingFaces.delete(id);
+        if(!this.finteInProgress&&!(action.words?.includes('буйство')))this.healingFaces.delete(id);
       }
       // Paralysis adds «Боль» to every face for one turn. Its damage equals the
       // selected face's PRE-growth/decay value, and ordinary shields absorb it.
       if(source.alive && statusValue(source,'paralysis')>0 && action.value>0)
-        this.harm(source,action.value*this.effect('paralysis','factor'),'Паралич · Боль',{sourceId:source.effects?.find(e=>e.kind==='paralysis')?.sourceId});
+        this.harm(source,action.value*this.effect('paralysis','factor'),'Паралич · Боль',{pain:true,sourceId:source.effects?.find(e=>e.kind==='paralysis')?.sourceId});
+      if(!source.alive)return;
       const printed=this.faceFor(id,idx).label;
-      const decay=printed.includes('Гниение');
+      if(action.words?.includes('перезарядка')&&!this.relic(id,71)){const map=this.rechargeFaces.get(id)??new Map<number,number>();map.set(idx,(this.heroTurnSerial.get(id)??0)+1);this.rechargeFaces.set(id,map);}
+      const decay=printed.includes('Гниение')&&!this.relic(id,211);
       const growth=printed.includes('Рост');
       if(decay||growth){
         const map=decay?(this.decayedFaces.get(id)??new Map<number,number>()):(this.grownFaces.get(id)??new Map<number,number>());
@@ -1174,6 +1596,12 @@ export class BattleSession {
         this.log(`${source.name}: «${decay?'Гниение':'Рост'}» меняет грань ${idx+1} после применения (${before} → ${after}).`,'system');
       }
     }
+  }
+  private completeAction(id:string,resetMisses=true){
+    this.forcedCubeAction=false;
+    if(resetMisses)this.consecutiveMisses.set(id,0);
+    const source=this.actor(id);
+    if(this.pendingAction)this.applyFaceAftermath(id,this.pendingAction);
     // A resolved cube action does not consume the chance to cast afterwards.
     // In a legacy turn with no mana/spells, enemies act immediately as before.
     if(resetMisses && this.pendingAction && source?.alive && this.hasSpellOpportunity(id)){
@@ -1182,6 +1610,7 @@ export class BattleSession {
       this.phase='spell';
       return;
     }
+    this.finteQueue=[];this.finteInProgress=false;
     if(!this.deferredHealingFaces.delete(id))this.healingFaces.delete(id);
     if(source && source.alive)this.applyEndOfTurn(source);
     this.spelllessLastTurn.set(id,(this.spellCasts.get(id)??0)===0);
@@ -1236,6 +1665,14 @@ export class BattleSession {
       }
       return [];
     }
+    if(this.phase==='summon'){
+      if(this.deadlineAt===null||this.now()<this.deadlineAt)return [];
+      const owner=this.activePlayer(),targets=this.summonTargets();
+      const enemy=targets.find(id=>{const c=this.actor(id);return c?.kind==='monster'||c?.kind==='boss';});
+      if(owner&&enemy)this.resolveAllyTurn(owner,enemy,true);
+      else if(!this.checkTerminal())this.nextAllyTurn();
+      return [];
+    }
     if(this.phase==='enemy'){
       if(this.deadlineAt===null||this.now()<this.deadlineAt)return [];
       if(this.pendingExtraTurn){
@@ -1286,7 +1723,9 @@ export class BattleSession {
   remove(id:string,label:string){
     const idx=this.playerIds.indexOf(id);if(idx===-1)return;
     const wasActive=idx===this.activeIndex;
-    this.combatants.delete(id);this.petrifiedFaces.delete(id);this.decayedFaces.delete(id);this.grownFaces.delete(id);
+    for(const [allyId,c] of this.combatants)if(c.kind==='ally'&&c.ownerId===id){this.combatants.delete(allyId);this.foeDefinitions.delete(allyId);}
+    if(wasActive){this.activeSummonId=null;this.alliedQueue=[];}
+    this.combatants.delete(id);this.rechargeFaces.delete(id);this.heroTurnSerial.delete(id);this.fatBonus.delete(id);this.faceImmortal.delete(id);this.spellStrength.delete(id);this.petrifiedFaces.delete(id);this.decayedFaces.delete(id);this.grownFaces.delete(id);
     this.expireCasterEffects(id);this.spellDodges.delete(id);this.spellUses.delete(id);this.spellCasts.delete(id);this.spelllessLastTurn.delete(id);this.reactiveStrikes.delete(id);this.nextManaBonus.delete(id);this.healingFaces.delete(id);this.deferredHealingFaces.delete(id);this.immortalCharges.delete(id);this.remainingExtraTurns.delete(id);
     this.inventories.delete(id);this.artifactFaces.delete(id);this.faceBonuses.delete(id);this.faceDoubles.delete(id);this.allFaceBonuses.delete(id);
     this.rewardQueue=this.rewardQueue.filter(x=>x!==id);
@@ -1294,7 +1733,7 @@ export class BattleSession {
     for(const c of [...this.combatants.values()])if(c.kind==='monster'&&c.id===`monster:${this.floor}:${id}`){
       this.combatants.delete(c.id);this.foeDefinitions.delete(c.id);
     }
-    for(const c of this.combatants.values())if(c.kind==='monster'&&c.ownerId===id)c.ownerId=this.playerIds.find(x=>x!==id&&this.actor(x)?.alive)??null;
+    for(const c of this.combatants.values())if(c.kind==='monster'&&c.ownerId===id)c.ownerId=this.playerIds.find(x=>x!==id&&this.participating(x))??null;
     this.playerIds.splice(idx,1);this.heroes.delete(id);this.absent.delete(id);this.consecutiveMisses.delete(id);
     this.log(`${label} покидает отряд.`,'system');
     if(!this.playerIds.length){this.activeIndex=0;this.phase='paused';this.deadlineAt=null;this.dice=null;this.pendingAction=null;return;}
@@ -1322,7 +1761,7 @@ export class BattleSession {
   private selectNextLivingPlayer(){
     for(let count=0;count<this.playerIds.length;count++){
       const next=(this.activeIndex+1+count)%this.playerIds.length;
-      if(this.actor(this.playerIds[next]!)?.alive){this.activeIndex=next;this.prepareTurn();return;}
+      if(this.participating(this.playerIds[next]!)){this.activeIndex=next;this.prepareTurn();return;}
     }
     this.checkTerminal();
   }
@@ -1343,7 +1782,7 @@ export class BattleSession {
     // At the round boundary the boss also gets its own 2-second interval.
     let next=(this.activeIndex+1)%this.playerIds.length;
     let inspected=0;
-    while(inspected++<this.playerIds.length && !this.actor(this.playerIds[next]!)?.alive)
+    while(inspected++<this.playerIds.length && !this.participating(this.playerIds[next]!))
       next=(next+1)%this.playerIds.length;
     if(next<=this.activeIndex){
       this.pendingBossAction=true;this.phase='enemy';this.deadlineAt=this.now()+this.enemyPauseMs;
@@ -1351,19 +1790,29 @@ export class BattleSession {
     }
     this.queueNextHeroTurn();
   }
-  private prepareTurn(first=false){
-    this.phase='roll';this.dice=null;this.pendingAction=null;
+  private prepareTurn(first=false,skipAllies=false){
+    const owner=this.activePlayer();
+    if(!skipAllies&&owner&&this.allies(owner).length){
+      this.dice=null;this.pendingAction=null;this.alliedQueue=this.allies(owner).map(c=>c.id);this.nextAllyTurn();return;
+    }
+    this.phase='roll';this.dice=null;this.pendingAction=null;this.finteQueue=[];this.finteInProgress=false;this.forcedCubeAction=false;
+    const next=this.activePlayer();if(next){this.thirdRollUsed.delete(next);this.excessHealing.delete(next);this.temporaryRelicWords.delete(next);}
     const previous=this.activePlayer();if(previous){this.spellUses.delete(previous);this.spellCasts.delete(previous);this.reactiveStrikes.delete(previous);}
     const active=this.activePlayer();
-    if(!active||!this.actor(active)?.alive){this.phase='paused';this.deadlineAt=null;return;}
+    if(!active){this.phase='paused';this.deadlineAt=null;return;}
+    if(!this.actor(active)?.alive){if(!this.checkTerminal())this.selectNextLivingPlayer();return;}
     const hero=this.actor(active)!;
+    this.heroTurnSerial.set(active,(this.heroTurnSerial.get(active)??0)+1);
+    const locks=this.rechargeFaces.get(active);if(locks)for(const [idx,turn] of locks)if(turn<(this.heroTurnSerial.get(active)??0))locks.delete(idx);
     this.expireCasterEffects(active);
     this.applyStartOfTurn(hero);
+    if(this.relicFirstFloor.get(active)!==this.floor){this.relicFirstFloor.set(active,this.floor);const n=this.relicValue(active,217);if(n)this.addFaceStrength(hero,n); }
     if(consumeEffect(hero,'stun')||statusValue(hero,'sleep')>0){
       this.log(`${hero.name} пропускает ход из-за оглушения или сна.`,'timeout',{type:'turn',targetId:active});
       // A skipped turn is still a turn: end-of-turn poison and weakness apply.
       this.spelllessLastTurn.set(active,true);this.healingFaces.delete(active);
       this.applyEndOfTurn(hero);
+      if(hero.mana>hero.maxMana)hero.mana=hero.maxMana;
       if(this.checkTerminal())return;
       this.phase='enemy';this.pendingMonsterTurn=active;
       this.pendingMonsterQueue=this.ownMonsters(active).map(m=>m.id);

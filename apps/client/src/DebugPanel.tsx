@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+import { searchDebugArtifacts } from './artifactSearch';
 import type { RoomSnapshot } from '@samopalka/shared';
 
 type Props = {
@@ -47,6 +48,7 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
   const [artifactTier,setArtifactTier]=useState('all');
   const [artifactGroup,setArtifactGroup]=useState('all');
   const [artifactId,setArtifactId]=useState('');
+  const [artifactSearch,setArtifactSearch]=useState('');
   const [artifactSide,setArtifactSide]=useState('0');
   const [rollFirst,setRollFirst]=useState('1');
   const [rollSecond,setRollSecond]=useState('6');
@@ -59,9 +61,8 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
   const artifactHero=heroes.find(h=>h.id===artifactHeroId)??heroes[0];
   const artifactCatalog=room.debug?.artifacts??[];
   const artifactGroups=[...new Set(artifactCatalog.map(a=>a.group))].sort((a,b)=>a.localeCompare(b,'ru'));
-  const artifactOptions=artifactCatalog.filter(a=>(artifactTier==='all'||String(a.tier)===artifactTier)&&(artifactGroup==='all'||a.group===artifactGroup))
-    .sort((a,b)=>a.title.localeCompare(b.title,'ru'));
-  const selectedArtifact=artifactCatalog.find(a=>a.id===artifactId);
+  const artifactOptions=useMemo(()=>searchDebugArtifacts(artifactCatalog,artifactSearch,artifactTier,artifactGroup),[artifactCatalog,artifactSearch,artifactTier,artifactGroup]);
+  const selectedArtifact=artifactOptions.find(a=>a.id===artifactId);
   const needsArtifactSide=selectedArtifact?.kind==='face'||selectedArtifact?.kind==='doubleface';
   const artifactFaces=artifactHero?(game.diceFaces?.[artifactHero.id]??[]):[];
   const canGrant=!busy&&game.phase!=='finished'&&game.phase!=='paused';
@@ -107,7 +108,7 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
           <h3>ХАРАКТЕРИСТИКИ</h3>
           <label htmlFor="db-stat-entity">Персонаж</label>
           <select id="db-stat-entity" value={statId} onChange={e=>{setStatId(e.target.value); const c=entities.find(x=>x.id===e.target.value);setStatValue(String(c?.[statField]??0));}}>
-            {allAlive.map(c=><option key={c.id} value={c.id}>{c.kind==='boss'?'Босс':c.kind==='monster'?'Монстр':'Герой'} — {c.name} ({c.id.slice(0,8)})</option>)}
+            {allAlive.map(c=><option key={c.id} value={c.id}>{c.kind==='boss'?'Босс':c.kind==='monster'?'Монстр':c.kind==='ally'?'Союзник':'Герой'} — {c.name} ({c.id.slice(0,8)})</option>)}
           </select>
           <div className="battle-debug-row" style={{marginTop:9}}>
             <div><label htmlFor="db-stat">Характеристика</label><select id="db-stat" value={statField} onChange={e=>changeStatField(e.target.value as typeof statField)}>{STAT_FIELDS.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></div>
@@ -134,7 +135,7 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
         <div className="battle-debug-section">
           <h3>ПРОТИВНИК</h3>
           <label htmlFor="db-foe-target">Кого заменить</label>
-          <select id="db-foe-target" value={foe?.id??''} onChange={e=>{setFoeId(e.target.value);setFoeDefinition('');}}>{entities.filter(c=>c.kind!=='hero').map(c=><option key={c.id} value={c.id}>{c.kind==='boss'?'Босс':'Монстр'} — {c.name}</option>)}</select>
+          <select id="db-foe-target" value={foe?.id??''} onChange={e=>{setFoeId(e.target.value);setFoeDefinition('');}}>{entities.filter(c=>c.kind==='monster'||c.kind==='boss').map(c=><option key={c.id} value={c.id}>{c.kind==='boss'?'Босс':'Монстр'} — {c.name}</option>)}</select>
           <label htmlFor="db-foe-name" style={{marginTop:10}}>Выбрать из каталога</label>
           <select id="db-foe-name" value={foeDefinition} onChange={e=>setFoeDefinition(e.target.value)}>
             <option value="">Выберите...</option>
@@ -149,6 +150,12 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
           <select id="db-artifact-hero" value={artifactHero?.id??''} onChange={e=>setArtifactHeroId(e.target.value)}>
             {heroes.map(h=><option key={h.id} value={h.id}>{room.players.find(p=>p.id===h.id)?.nickname??h.name} — {h.name}</option>)}
           </select>
+          <label htmlFor="db-artifact-search" style={{marginTop:9}}>Поиск артефактов</label>
+          <div className="battle-debug-artifact-search">
+            <Search size={16} aria-hidden="true"/>
+            <input id="db-artifact-search" type="search" value={artifactSearch} onChange={e=>{setArtifactSearch(e.target.value);setArtifactId('');}} placeholder="Название, слово или ID…" autoComplete="off"/>
+            {artifactSearch && <button type="button" className="battle-icon-button" aria-label="Очистить поиск" onClick={()=>{setArtifactSearch('');setArtifactId('');}}><X size={15}/></button>}
+          </div>
           <div className="battle-debug-row" style={{marginTop:9}}>
             <div><label htmlFor="db-artifact-tier">Уровень</label>
               <select id="db-artifact-tier" value={artifactTier} onChange={e=>{setArtifactTier(e.target.value);setArtifactId('');}}>
@@ -161,11 +168,15 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
               </select>
             </div>
           </div>
-          <label htmlFor="db-artifact-name" style={{marginTop:9}}>Артефакт ({artifactOptions.length})</label>
-          <select id="db-artifact-name" value={artifactId} onChange={e=>setArtifactId(e.target.value)}>
-            <option value="">Выберите...</option>
-            {artifactOptions.map(a=><option key={a.id} value={a.id}>{a.title} · уровень {a.tier}</option>)}
-          </select>
+          <div className="battle-debug-artifact-summary">
+            <span id="db-artifact-results-label" aria-live="polite">Найдено: {artifactOptions.length} из {artifactCatalog.length}</span>
+            {(artifactSearch||artifactTier!=='all'||artifactGroup!=='all') && <button type="button" onClick={()=>{setArtifactSearch('');setArtifactTier('all');setArtifactGroup('all');setArtifactId('');}}>Сбросить</button>}
+          </div>
+          <div className="battle-debug-artifact-results" role="group" aria-labelledby="db-artifact-results-label" key={`${artifactSearch}|${artifactTier}|${artifactGroup}`}>
+            {artifactOptions.length ? artifactOptions.map(a=><button type="button" key={a.id} aria-pressed={a.id===artifactId} onClick={()=>setArtifactId(a.id)}>
+              <span>{a.title}</span><small>{a.group} · тир {a.tier} · {a.id}</small>
+            </button>) : <div className="battle-debug-artifact-empty">Ничего не найдено. Измените запрос или сбросьте фильтры.</div>}
+          </div>
           {selectedArtifact && <div className="battle-debug-subnote">{selectedArtifact.description}</div>}
           {needsArtifactSide && <>
             <label htmlFor="db-artifact-side" style={{marginTop:9}}>Грань для замены или улучшения</label>
@@ -189,7 +200,7 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
         <div className="battle-debug-section">
           <h3>УПРАВЛЕНИЕ ВРЕМЕНЕМ</h3>
           <p className="battle-debug-subnote">При долгих тестах можно продлевать текущий ход. Изменение действует только на эту партию и текущий ход.</p>
-          <button className="battle-debug-submit" disabled={!canSubmit||!['roll','choose','target'].includes(game.phase)} onClick={()=>onAction('debug:time',120)}>Добавить 120 секунд</button>
+          <button className="battle-debug-submit" disabled={!canSubmit||!['roll','choose','target','spell','summon'].includes(game.phase)} onClick={()=>onAction('debug:time',120)}>Добавить 120 секунд</button>
           <div className="battle-debug-subnote">Этот инструмент предназначен для тестирования, а не для постоянной настройки баланса.</div>
         </div>
       </div>

@@ -30,14 +30,15 @@ export const invariants: Record<string, Invariant> = {
     if (state.phase==='finished' && !state.result) errors.push('Finished without result');
     if (state.phase==='rest' && state.floor===6) errors.push('Rest after sixth floor');
     if (state.phase==='finished' && state.deadlineAt!==null) errors.push('Finished with running timer');
-    if (state.phase==='roll'||state.phase==='choose'||state.phase==='target'||state.phase==='spell') {
+    if (state.phase==='roll'||state.phase==='choose'||state.phase==='target'||state.phase==='spell'||state.phase==='summon') {
       if (!state.activePlayerId) errors.push('Active turn without player');
       if (state.deadlineAt===null) errors.push('Active turn without deadline');
     }
+    if(state.phase==='summon'&&!state.combatants.some(c=>c.kind==='ally'&&c.alive&&c.id===state.activeSummonId&&c.ownerId===state.activePlayerId))errors.push('Summon phase without live controlled ally');
     const allIds=new Set(state.combatants.map(c=>c.id));
     for(const target of state.availableTargetIds) {
       const entity=state.combatants.find(c=>c.id===target);
-      if(!allIds.has(target)||!entity?.alive) errors.push(`Invalid available target: ${target}`);
+      if(!allIds.has(target)||(!entity?.alive&&!(state.pendingAction?.reviveCount&&entity?.kind==='hero'))) errors.push(`Invalid available target: ${target}`);
     }
     return errors;
   },

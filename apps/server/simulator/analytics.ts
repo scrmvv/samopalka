@@ -46,7 +46,7 @@ export class CombatAnalytics {
   observe(state:BattleSnapshot,step:number){
     this.floor=state.floor;this.round=state.round;this.step=step;
     for(const entity of state.combatants){
-      if(entity.kind==='hero')continue;
+      if(entity.kind==='hero'||entity.kind==='ally')continue;
       this.foeNames.set(entity.id,entity.name);
       const key=`${state.floor}:${entity.id}`;
       if(!this.seenFoes.has(key)){
@@ -92,7 +92,7 @@ export class CombatAnalytics {
     }
     this.data.shieldAbsorbed+=event.shieldAbsorbed;
     if(event.damageType==='poison')this.data.poisonDamage+=event.applied;
-    if(sourceHero && event.targetKind!=='hero')sourceHero.damageDealt+=event.applied;
+    if(sourceHero && (event.targetKind==='monster'||event.targetKind==='boss'))sourceHero.damageDealt+=event.applied;
     if(event.targetKind==='hero'){
       this.data.damageToHeroes+=event.applied;
       const hero=this.data.byHero[event.targetId];
@@ -116,7 +116,7 @@ export class CombatAnalytics {
           if(foeName)(this.data.byFoe[foeName]??=newFoe()).heroKills++;
         }
       }
-    }else{
+    }else if(event.targetKind==='monster'||event.targetKind==='boss'){
       this.data.damageToEnemies+=event.applied;
       (this.data.byFoe[event.targetName]??=newFoe()).damageTaken+=event.applied;
       if(event.killed){

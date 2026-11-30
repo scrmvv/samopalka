@@ -285,9 +285,9 @@ export class RoomManager {
     this.touch(room);return room.code;
   }
 
-  castSpell(socketId:string,spellId:unknown,targetId?:unknown,free=false,cleanseSelections?:unknown){
+  castSpell(socketId:string,spellId:unknown,targetId?:unknown,free=false,cleanseSelections?:unknown,scatterIds?:unknown){
     const {room,player,game}=this.battleMember(socketId);
-    try {game.castSpell(player.id,spellId,targetId,free,cleanseSelections);} catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
+    try {game.castSpell(player.id,spellId,targetId,free,cleanseSelections,scatterIds);} catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
     this.touch(room);return room.code;
   }
 
