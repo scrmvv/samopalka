@@ -125,14 +125,13 @@ test('3.4.1 catalog presents uniform term Дальность',()=>{
   assert.ok(!FOES.some(f=>f.description.includes('Дальнобойность')));
 });
 
-test('3.4.1 boss random target uses supplied RNG rather than second-player hardcode',()=>{
-  const f1=fixture(undefined,()=>0),f2=fixture(undefined,()=>1);
+test('boss first target is the first living hero regardless of pool RNG',()=>{
   const def=FOES.find(f=>f.name==='Палач')!;
-  for(const f of [f1,f2]){
+  for(const f of [fixture(undefined,()=>0),fixture(undefined,()=>1)]){
     f.intern.foeDefinitions.set('boss',def);
     f.intern.actor('boss').name=def.name;
     f.intern.bossPhase();
+    assert.ok(f.intern.actor('a').hp<f.intern.actor('a').maxHp);
+    assert.equal(f.intern.actor('b').hp,f.intern.actor('b').maxHp);
   }
-  assert.ok(f1.intern.actor('a').hp<f1.intern.actor('a').maxHp);
-  assert.ok(f2.intern.actor('b').hp<f2.intern.actor('b').maxHp);
 });

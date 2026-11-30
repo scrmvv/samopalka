@@ -16,6 +16,7 @@ export type FoeAction = {
   growth: boolean;
   selfHeal: boolean;
   dying: boolean;
+  death: boolean;
 };
 export function printedFoeAction(def: FoeDefinition): FoeAction {
   const printed = /^\s*"([^"]+)"/.exec(def.description)?.[1] ?? '';
@@ -31,7 +32,7 @@ export function printedFoeAction(def: FoeDefinition): FoeAction {
     allHeroes: has('все герои'), scatter: has('разброс'),
     poison: has('яд'), weakness: has('слабость'), pain: has('боль'),
     paralysis: has('паралич'), sleep: has('сон'), decay: has('гниение'), growth: has('рост'),
-    selfHeal: has('самолечение'), dying: has('издыхание')
+    selfHeal: has('самолечение'), dying: has('издыхание'), death: has('смерть')
   };
 }
 

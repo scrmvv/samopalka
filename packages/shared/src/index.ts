@@ -77,6 +77,7 @@ export type SpellChoice = {
   targets: string[];
   available: boolean;
   reviveCount?: number;
+  optionalHeroIds?: string[];
   /** Select up to two eligible neighbors of the main target. */
   scatterCandidates?: Record<string,string[]>;
   cleansePoints?: number;
@@ -111,6 +112,7 @@ export type BattleSnapshot = {
   phase: 'roll' | 'choose' | 'target' | 'spell' | 'summon' | 'enemy' | 'rest' | 'paused' | 'finished';
   canEscape?: boolean;
   activeSummonId?: string | null;
+  bossRollPlayerId?: string | null;
   deadlineAt: number | null;
   serverTime: number;
   rolls: [number, number] | null;

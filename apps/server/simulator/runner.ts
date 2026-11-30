@@ -117,6 +117,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
           break;
         }
         case 'enemy':
+          if(state.bossRollPlayerId){battle.roll(state.bossRollPlayerId,state.bossRollPlayerId);action='bossTargetRoll';break;}
           now=Math.max(now+1,state.deadlineAt??now+500)+1;
           battle.tick(()=>true,id=>id);
           action='tickEnemy';break;
@@ -124,7 +125,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
           if(!actor)throw new Error('Missing summon owner');
           const target=state.availableTargetIds.find(id=>state.combatants.some(c=>c.id===id&&(c.kind==='monster'||c.kind==='boss')));
           if(!target)throw new Error('Missing summon target');
-          battle.target(actor,target,actor);action=`summon:${target}`;break;
+          battle.target(actor,{targetId:target,scatterIds:(state.scatterCandidates?.[target]??[]).slice(0,2)},actor);action=`summon:${target}`;break;
         }
         case 'spell':{
           // Existing simulator policies were written before spell actions. Complete

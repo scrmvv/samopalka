@@ -184,7 +184,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const mayChooseReward = game.phase==='rest' && reward?.playerId===playerId && online && !busy;
   const activeFaces = active?.heroId ? displayFaces(active.id,game.diceFaces?.[active.id] ?? HERO_DICE[active.heroId]) : [];
   const title = game.phase==='summon' ? 'ХОД СОЮЗНОГО МОНСТРА' : game.phase==='enemy' ? 'ХОД МОНСТРОВ' : game.phase==='paused' ? 'ИГРА ПРИОСТАНОВЛЕНА' : game.phase==='rest' ? (camp?.completed ? 'ПРИВАЛ · НАГРАДЫ' : 'ПРИВАЛ · БРОСОК') : game.phase==='finished' ? 'ПАРТИЯ ОКОНЧЕНА' : myTurn ? 'ВАШ ХОД' : `ХОДИТ: ${active?.nickname ?? 'ИГРОК'}`;
-  const awaiting = game.phase==='summon'&&online ? (myTurn?'Выберите цель союзного монстра.':'Владелец выбирает цель союзного монстра.') : !online ? 'Соединение прервано. Возвращаемся в игру…' : game.phase==='paused' ? 'В комнате не осталось участников.' : game.phase==='enemy' ? 'Монстры готовятся ответить…' : game.phase==='rest' ? (camp?.completed ? 'Привал: герои выбирают артефакты и улучшения кубиков.' : 'Привал: каждый игрок бросает кубик для восстановления HP.') : game.phase==='finished' ? 'Результат партии отображается на поле.' : myTurn ? game.phase==='roll' ? 'Бросьте два кубика.' : game.phase==='choose' ? 'Выберите одну из двух граней.' : game.phase==='spell' ? 'Можно применять заклинания или завершить ход.' : 'Выберите подсвеченную цель на поле.' : 'Ожидайте действия другого игрока.';
+  const awaiting = game.phase==='summon'&&online ? (myTurn?'Выберите цель союзного монстра.':'Владелец выбирает цель союзного монстра.') : !online ? 'Соединение прервано. Возвращаемся в игру…' : game.phase==='paused' ? 'В комнате не осталось участников.' : game.phase==='enemy' ? (game.bossRollPlayerId?game.bossRollPlayerId===playerId?'Бросьте один кубик для выбора цели босса.':`${room.players.find(p=>p.id===game.bossRollPlayerId)?.nickname??'Игрок'} бросает кубик цели босса.`:'Монстры готовятся ответить…') : game.phase==='rest' ? (camp?.completed ? 'Привал: герои выбирают артефакты и улучшения кубиков.' : 'Привал: каждый игрок бросает кубик для восстановления HP.') : game.phase==='finished' ? 'Результат партии отображается на поле.' : myTurn ? game.phase==='roll' ? 'Бросьте два кубика.' : game.phase==='choose' ? 'Выберите одну из двух граней.' : game.phase==='spell' ? 'Можно применять заклинания или завершить ход.' : 'Выберите подсвеченную цель на поле.' : 'Ожидайте действия другого игрока.';
   const rolls = useMemo(()=>game.rolls?.map((n,i)=>({n,index:i,face: activeFaces[n-1]})) ?? [],[game.rolls,activeFaces]);
   // Dead monsters remain in the server's history but must not occupy table space.
   // Keep the original sprite index so survivors do not change appearance after kills.
@@ -200,12 +200,12 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const monsterPositions = summonLayout?.positions ?? monsterGridPositions(monsters, room.players.map(p => p.id), boardSize);
   const combatants = useMemo(() => new Map(game.combatants.map(c => [c.id, c])), [game.combatants]);
   const selectedSpell=mySpells.find(choice=>choice.id===pendingSpell?.id);
-  const canTarget = (id: string) => game.phase==='summon' ? myTurn&&!busy&&left>0&&game.availableTargetIds.includes(id) : canAct && !targetSetup && (pendingSpell ? !!selectedSpell?.available && selectedSpell.targets.includes(id) : game.phase==='target' && game.availableTargetIds.includes(id));
-  const scatter=pendingSpell?Boolean(selectedSpell?.scatterCandidates):Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('разброс'));
+  const canTarget = (id: string) => game.phase==='summon' ? myTurn&&!busy&&left>0&&!targetSetup&&game.availableTargetIds.includes(id) : canAct && !targetSetup && (pendingSpell ? !!selectedSpell?.available && selectedSpell.targets.includes(id) : game.phase==='target' && game.availableTargetIds.includes(id));
+  const scatter=game.phase==='summon'?Object.keys(game.scatterCandidates??{}).length>0:pendingSpell?Boolean(selectedSpell?.scatterCandidates):Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('разброс'));
   const cleansing=pendingSpell?selectedSpell?.cleansePoints!==undefined:Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('очищение'));
   const reviveCount=pendingSpell?selectedSpell?.reviveCount??0:game.pendingAction?.reviveCount??0;
   const multiRevive=reviveCount>1;
-  const optionalHeroes=!pendingSpell?game.pendingAction?.optionalHeroIds:undefined;
+  const optionalHeroes=pendingSpell?selectedSpell?.optionalHeroIds:game.pendingAction?.optionalHeroIds;
   const candidateIds=(id:string)=>optionalHeroes??(multiRevive?(pendingSpell?selectedSpell?.targets??[]:game.availableTargetIds).filter(t=>t!==id):(pendingSpell?selectedSpell?.scatterCandidates?.[id]:game.scatterCandidates?.[id])??[]);
   const affectedIds=targetSetup?(pendingSpell&&selectedSpell?.cleanseAllHeroIds?selectedSpell.cleanseAllHeroIds:[targetSetup.targetId,...targetSetup.scatterIds]):[];
   const cleanseable=(id:string)=>game.cleanseOptions?.[id]??(combatants.get(id)?.effects??[]).filter(e=>CLEANSEABLE.has(e.kind)&&e.amount>0).map(e=>({key:e.kind,label:EFFECT_INFO[e.kind].label,amount:e.amount}));
@@ -223,6 +223,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
     setTargetSetup(null);
     // Mass cleansing needs one allocation per affected hero, even without target click.
     const autoTarget=choice.targets.length===1&&choice.targets[0]===playerId?playerId:undefined;
+    if(choice.optionalHeroIds){setPendingSpell({id:spellId,free});setTargetSetup({targetId:'',scatterIds:[],cleanseSelections:{}});return;}
     if(choice.targets.length===0 || autoTarget){
       const affected=choice.cleanseAllHeroIds??(autoTarget?[autoTarget]:[]);
       if((autoTarget&&(choice.scatterCandidates?.[autoTarget]?.length??0)>0)||((choice.cleansePoints??0)>0&&affected.some(id=>cleanseable(id).length>0))){
@@ -237,7 +238,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   };
   const pickTarget = (id: string) => {
     if(!canTarget(id))return;
-    if(game.phase==='summon'){onAction('game:target',id);return;}
+    if(game.phase==='summon'){if(scatter&&candidateIds(id).length){setTargetSetup({targetId:id,scatterIds:[],cleanseSelections:{}});return;}onAction('game:target',id);return;}
     if(pendingSpell){
       if(multiRevive||(scatter&&candidateIds(id).length>0)){setTargetSetup({targetId:id,scatterIds:[],cleanseSelections:{}});return;}
       if((selectedSpell?.cleansePoints??0)>0&&cleanseable(id).length>0){setTargetSetup({targetId:id,scatterIds:[],cleanseSelections:{}});return;}
@@ -270,7 +271,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const submitTargets=()=>{
     if(!targetSetup||!readyToSubmit)return;
     if(pendingSpell){
-      onAction('game:cast-spell',{spellId:pendingSpell.id,free:pendingSpell.free,...(targetSetup.targetId?{targetId:multiRevive?[targetSetup.targetId,...targetSetup.scatterIds]:targetSetup.targetId}:{}),cleanseSelections:targetSetup.cleanseSelections,...(scatter?{scatterIds:targetSetup.scatterIds}:{})});
+      onAction('game:cast-spell',{spellId:pendingSpell.id,free:pendingSpell.free,...(targetSetup.targetId?{targetId:multiRevive?[targetSetup.targetId,...targetSetup.scatterIds]:targetSetup.targetId}:{}),cleanseSelections:targetSetup.cleanseSelections,...((scatter||optionalHeroes)?{scatterIds:targetSetup.scatterIds}:{})});
       setPendingSpell(null);setTargetSetup(null);return;
     }
     onAction('game:target',{targetId:targetSetup.targetId,...((scatter||multiRevive||optionalHeroes)?{scatterIds:targetSetup.scatterIds}:{}),...(cleansing?{cleanseSelections:targetSetup.cleanseSelections}:{})});
@@ -406,7 +407,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             <span>{mineHero?.name ?? 'Герой'}</span>
           </div>
           {game.phase==='summon'&&<div className="battle-summon-prompt"><strong>{combatants.get(game.activeSummonId??'')?.name} · союзник</strong><small>{myTurn?'Выбери подсвеченную цель на поле. Кубики героя будут доступны после хода союзника.':'Владелец выбирает цель.'}</small></div>}
-          {targetSetup && myTurn && (game.phase==='target'||pendingSpell) && <div className="battle-target-setup panel" role="dialog" aria-label="Настроить действие">
+          {targetSetup && myTurn && (game.phase==='target'||game.phase==='summon'||pendingSpell) && <div className="battle-target-setup panel" role="dialog" aria-label="Настроить действие">
             <h3>Подтверждение действия</h3>
             <p>{pendingSpell?selectedSpell?.title:optionalHeroes?'Массовое действие:':'Основная цель:'} <strong>{optionalHeroes?'Все монстры и босс':targetSetup.targetId?combatants.get(targetSetup.targetId)?.name:'Все герои'}</strong></p>
             {(scatter||multiRevive||optionalHeroes) && <div className="battle-target-options"><strong>{optionalHeroes?'Все монстры и босс уже выбраны. Дополнительно можно выбрать героев:':multiRevive?`Воскрешение: выберите ещё ${scatterRequired} погибших героев`:`Разброс: выберите ${scatterRequired} соседних существ`}</strong>
@@ -421,7 +422,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
                 <button type="button" disabled={cleanseSpent(id)>=cleanseNeed(id)||(targetSetup.cleanseSelections[id]?.[effect.key]??0)>=effect.amount} onClick={()=>allocate(id,effect.key,1)}>+</button>
               </div>)}
             </div>)}
-            <div className="battle-target-confirm"><button type="button" onClick={()=>{setTargetSetup(null);if(pendingSpell)setPendingSpell(null);}}>Назад</button><button type="button" disabled={!readyToSubmit||!canAct} onClick={submitTargets}>Применить действие</button></div>
+            <div className="battle-target-confirm"><button type="button" onClick={()=>{setTargetSetup(null);if(pendingSpell)setPendingSpell(null);}}>Назад</button><button type="button" disabled={!readyToSubmit||!(game.phase==='summon'?myTurn&&!busy&&left>0:canAct)} onClick={submitTargets}>Применить действие</button></div>
           </div>}
           {pendingSpell && !targetSetup && <div className="battle-target-hint" role="status">
             <span>Выберите подсвеченную цель для «{selectedSpell?.title??'заклинания'}»</span>
@@ -457,7 +458,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             </div>)}
           </div>}
           <div className="battle-action-buttons single-row">
-            {['choose','target','spell'].includes(game.phase)?<button className="button button-primary" disabled={!canAct||game.phase!=='spell'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:pass',{})}>Завершить ход</button>:<button className="button button-primary" disabled={!canAct || game.phase!=='roll'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубики</button>}
+            {game.bossRollPlayerId?<button className="button button-primary" disabled={!online||busy||left<=0||game.bossRollPlayerId!==playerId} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубик цели босса</button>:['choose','target','spell'].includes(game.phase)?<button className="button button-primary" disabled={!canAct||game.phase!=='spell'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:pass',{})}>Завершить ход</button>:<button className="button button-primary" disabled={!canAct || game.phase!=='roll'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубики</button>}
             {game.canEscape&&myTurn&&<button type="button" className="button battle-escape-button" disabled={!canAct||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:escape',{})}>Сбежать и завершить партию</button>}
           </div>
         </section>
