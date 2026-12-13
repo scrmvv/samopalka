@@ -64,9 +64,17 @@ test('E: each Scatter spell publishes eligible neighbors; selection validated be
  for(const def of ARTIFACT_SPELLS.filter(s=>s.scatter)){
   const g=game();g.debugGrantArtifact({playerId:'a',artifactId:def.artifactId!});actor(g).mana=20;
   for(const x of inside(g).combatants.values()){x.hp=10;x.maxHp=20;}
-  const opt=g.snapshot().spells!.a!.find(s=>s.id===def.id)!;const target=opt.targets.find(id=>id==='b')!;assert.ok(target);const candidates=opt.scatterCandidates![target]!;assert.equal(candidates.length,2);
-  const before=g.snapshot().combatants;assert.throws(()=>g.castSpell('a',def.id,target),/Разброса/);assert.throws(()=>g.castSpell('a',def.id,target,false,undefined,[candidates[0],candidates[0]]),/Разброса/);assert.throws(()=>g.castSpell('a',def.id,target,false,undefined,[target,candidates[0]]),/Разброса/);assert.deepEqual(g.snapshot().combatants,before);
-  g.castSpell('a',def.id,target,false,undefined,candidates);assert.equal(actor(g).mana,20-opt.cost);for(const id of [target,...candidates])assert.ok(g.snapshot().events.some(e=>e.visual?.type==='spell'&&e.visual.targetId===id),`${def.id}: ${id}`);
+  const opt=g.snapshot().spells!.a!.find(s=>s.id===def.id)!;
+  const target='b',candidates=opt.scatterCandidates![target]!;
+  assert.ok(opt.targets.includes(target));assert.ok(opt.scatterAutomatic!.includes(target));
+  // §8 strike cannot hit its own caster. Hero neighbors are automatic without summons.
+  assert.deepEqual(candidates,def.parts.some(p=>p.word==='strike')?['c']:['a','c']);
+  const before=g.snapshot().combatants;
+  for(const invalid of [[candidates[0],candidates[0]],[target,candidates[0]],['d']])
+    assert.throws(()=>g.castSpell('a',def.id,target,false,undefined,invalid),/Разброса/);
+  assert.deepEqual(g.snapshot().combatants,before);
+  g.castSpell('a',def.id,target);assert.equal(actor(g).mana,20-opt.cost);
+  for(const id of [target,...candidates])assert.ok(g.snapshot().events.some(e=>e.visual?.type==='spell'&&e.visual.targetId===id),`${def.id}: ${id}`);
  }
 });
 test('E: select non-default monster neighbors; only chosen targets get both parts of Scatter spell',()=>{

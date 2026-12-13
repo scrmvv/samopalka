@@ -61,18 +61,22 @@ test('customer #2: scatter rejects auto selection and lets the actor pick exact 
   action();
   const main='monster:1:a';
   const available=battle.snapshot().scatterCandidates?.[main]??[];
-  assert.equal(available.length,2);
+  assert.equal(available.length,3); // §8 boss also neighbors enemy monsters.
+  assert.ok(available.includes('boss'));
   assert.throws(()=>battle.target('a',main,'Alice'),/сосед/);
   assert.throws(()=>battle.target('a',{targetId:main,scatterIds:[main,main]},'Alice'),/сосед/);
-  const original=[main,...available].map(id=>hero(id).hp);
-  battle.target('a',{targetId:main,scatterIds:available},'Alice');
-  [main,...available].forEach((id,i)=>assert.equal(hero(id).hp,original[i]!-1));
+  const chosen=available.filter(id=>id!=='boss');
+  const original=[main,...chosen].map(id=>hero(id).hp);
+  battle.target('a',{targetId:main,scatterIds:chosen},'Alice');
+  [main,...chosen].forEach((id,i)=>assert.equal(hero(id).hp,original[i]!-1));
+  assert.equal(hero('boss').hp,hero('boss').maxHp);
 });
 
 test('customer #2: scatter works with no neighbors, applying only main target',()=>{
   const {battle,hero,custom,action,intern}=fixture();
   custom('a',{kind:'strike',value:1,label:'Удар, Разброс, 1'});
   for(const entry of intern.combatants.values()) if(entry.kind==='monster'&&entry.ownerId==='b')entry.alive=false;
+  hero('boss').alive=false; // §8 no additional targets only when the boss is gone too.
   action();
   const main='monster:1:a';
   assert.deepEqual(battle.snapshot().scatterCandidates?.[main],[]);

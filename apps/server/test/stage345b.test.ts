@@ -32,7 +32,8 @@ test('3.4.5b: shield cleanse requires allocation, rejects invalid without paying
   game.castSpell('a',option.id,'b',false,{b:{weakness:2}});assert.equal(actors.get('a')!.mana,98);assert.equal(b.shield,2);assert.equal(statusValue(b,'weakness'),0);assert.equal(statusValue(b,'poison'),3);assert.equal(statusValue(b,'petrified'),1);
 });
 test('3.4.5b: mass cleanse allocates independently, all validated before any healing',()=>{
-  const {game,actors}=fixture();grant(game,'spellcard-320');const a=actors.get('a')!,b=actors.get('b')!;a.hp=1;b.hp=1;addEffect(a,'poison',4);addEffect(b,'weakness',3);const id='spell-spellcard-320';assert.deepEqual(game.snapshot().spells!.a!.find(s=>s.id===id)!.cleanseAllHeroIds,['a','b','c']);
+  const {game,actors}=fixture();grant(game,'spellcard-320');const a=actors.get('a')!,b=actors.get('b')!;a.hp=1;b.hp=1;addEffect(a,'poison',4);addEffect(b,'weakness',3);addEffect(b,'poison',1); // §18 only b needs a manual choice.
+  const id='spell-spellcard-320';assert.deepEqual(game.snapshot().spells!.a!.find(s=>s.id===id)!.cleanseAllHeroIds,['a','b','c']);
   assert.throws(()=>game.castSpell('a',id,undefined,false,{a:{poison:2}}),/Выберите/);assert.equal(a.hp,1);assert.equal(b.hp,1);assert.equal(a.mana,100);assert.equal(statusValue(a,'poison'),4);
   game.castSpell('a',id,undefined,false,{a:{poison:2},b:{weakness:2}});assert.equal(a.hp,3);assert.equal(b.hp,3);assert.equal(a.mana,96);assert.equal(statusValue(a,'poison'),2);assert.equal(statusValue(b,'weakness'),1);
 });

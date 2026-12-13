@@ -73,7 +73,7 @@ test('Words: absorption counts successful real spells, not failed attempts, and 
 });
 test('Words: scatter follows same and neighboring seats, excludes distant seats and duplicates',()=>{
  const {i,e}=fixture(6);assert.deepEqual(i.scatterCandidates('a'),['f','b']);
- assert.deepEqual(new Set(i.scatterCandidates('monster:1:a')),new Set(['monster:1:b','monster:1:f']));
+ assert.deepEqual(new Set(i.scatterCandidates('monster:1:a')),new Set(['monster:1:b','monster:1:f','boss']));
  assert.equal(i.scatterCandidates('boss').length,6);
  e('monster:1:c').ownerId='a';assert.ok(i.scatterCandidates('monster:1:a').includes('monster:1:c'));
  e('monster:1:f').alive=false;e('monster:1:f').hp=0;assert.ok(!i.scatterCandidates('monster:1:a').includes('monster:1:f'));

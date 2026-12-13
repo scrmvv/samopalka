@@ -67,8 +67,17 @@ export type StatusEffect = {
   amount: number;
   sourceId?: string;
 };
+export function scatterCount(candidates:readonly string[]){return Math.min(2,candidates.length);}
+export function needsCleanseChoice(points:number,effects:readonly {amount:number}[]){
+  return points>0&&effects.length>1&&points<effects.reduce((sum,effect)=>sum+effect.amount,0);
+}
+type ScatterOptions = {
+  scatterCandidates?: Record<string,string[]>;
+  /** Primary target IDs for which the server automatically applies all neighbors. */
+  scatterAutomatic?: string[];
+};
 /** A spell is an explicitly selected server-side action, not a dice face. */
-export type SpellChoice = {
+export type SpellChoice = ScatterOptions & {
   id: string;
   artifactId: string | null;
   title: string;
@@ -77,8 +86,6 @@ export type SpellChoice = {
   targets: string[];
   available: boolean;
   reviveCount?: number;
-  /** Select up to two eligible neighbors of the main target. */
-  scatterCandidates?: Record<string,string[]>;
   cleansePoints?: number;
   cleanseAllHeroIds?: string[];
 };
@@ -104,7 +111,7 @@ export type CampRest = { pendingPlayerIds: string[]; results: CampRollResult[]; 
 export type PendingAction = { kind: DiceFace['kind']; value: number; label: string; faceIndex?: number; words?: string[]; reviveCount?: number; automatic?: 'finte' | 'rage' | 'forced' };
 export type BattleVisual = { type: 'turn' | 'strike' | 'heal' | 'shield' | 'mana' | 'spell'; actorId?: string; targetId?: string };
 export type BattleEvent = { id: number; kind: 'system' | 'turn' | 'dice' | 'action' | 'timeout'; text: string; visual?: BattleVisual };
-export type BattleSnapshot = {
+export type BattleSnapshot = ScatterOptions & {
   floor: number;
   round: number;
   activePlayerId: string | null;
@@ -130,7 +137,6 @@ export type BattleSnapshot = {
   spellFree?: Record<string,boolean>;
   pendingAction: PendingAction | null;
   availableTargetIds: string[];
-  scatterCandidates?: Record<string,string[]>;
   targetPowers?: Record<string,number>;
   cleanseOptions?: Record<string,{key:string;label:string;amount:number}[]>;
   result: null | { reason: 'six_floors' | 'last_survivor' | 'party_wiped'; winnerIds: string[] };
