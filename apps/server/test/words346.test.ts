@@ -43,17 +43,17 @@ test('Words: execution ignores ethereal protection even after the first damage',
  for(const c of i.combatants.values())if(c.kind==='monster'){c.alive=false;c.hp=0;}
  g.castSpell('a',s.id,'boss');assert.equal(ghost.alive,false);
 });
-for(const row of [128,198,251,267,337])test(`Words: allMonsters spell ${row} selects optional heroes before charging mana`,()=>{
+for(const row of [128,198,251,267,337])test(`Words: allMonsters spell ${row} §24 rejects extra heroes before charging mana`,()=>{
  const {g,i,e}=fixture();const a=e('a');a.mana=30;
  const artifactId=`spellcard-${row}`;g.debugGrantArtifact({playerId:'a',artifactId});
- const spell=g.snapshot().spells!.a!.find(s=>s.artifactId===artifactId)!;assert.deepEqual(spell.optionalHeroIds,['a','b','c','d']);
+ const spell=g.snapshot().spells!.a!.find(s=>s.artifactId===artifactId)!;assert.ok(!('optionalHeroIds' in spell));
  const hp=e('boss').hp,mana=a.mana;
- for(const invalid of [['boss'],['b','b'],['unknown']])assert.throws(()=>g.castSpell('a',spell.id,undefined,false,undefined,invalid));
+ for(const invalid of [['boss'],['b'],['b','b'],['unknown']])assert.throws(()=>g.castSpell('a',spell.id,undefined,false,undefined,invalid));
  assert.equal(a.mana,mana);assert.equal(e('boss').hp,hp);
- g.castSpell('a',spell.id,undefined,false,undefined,['b']);
+ g.castSpell('a',spell.id);
  const amount=row===337?2:1;
- // 251 also heals all heroes by one: reduce b by the strike, then heal one.
- assert.equal(e('b').hp,60-amount+(row===251?1:0));assert.equal(e('c').hp,60);
+ assert.equal(e('b').hp,60);assert.equal(e('c').hp,60);
+ if(row===198)assert.equal(e('b').shield,1);
  for(const c of i.combatants.values())if(c.kind==='monster'||c.kind==='boss')assert.equal(c.hp,60-amount);
  assert.equal(a.mana,mana-spell.cost);
 });
@@ -94,20 +94,22 @@ test('Words: Death-only face kills its user even with shield',()=>{
  const {g,i,e}=fixture();const faces=g.snapshot().diceFaces!.a!.map(f=>({...f}));faces[0]={kind:'special',value:0,label:'Смерть',words:['смерть']};i.artifactFaces.set('a',faces);e('a').shield=30;
  g.roll('a','a');g.choose('a',0,'a');assert.equal(e('a').alive,false);
 });
-test('Words: boss first victim is first hero; that victim rolls next target clockwise, wrong player rejected',()=>{
+test('Words §2: server rolls clockwise from previous victim and rejects manual rolls',()=>{
  const {g,e,foe,bossTick,setDie}=fixture();foe('boss','Палач');bossTick();assert.equal(e('a').hp,57);assert.equal(g.snapshot().bossRollPlayerId,null);
- bossTick();assert.equal(g.snapshot().bossRollPlayerId,'a');assert.throws(()=>g.roll('b','b'));setDie(3);g.roll('a','a');assert.equal(e('d').hp,57);assert.equal(g.snapshot().bossRollPlayerId,null);assert.throws(()=>g.roll('a','a'));
- bossTick();assert.equal(g.snapshot().bossRollPlayerId,'d');setDie(2);g.roll('d','d');assert.equal(e('b').hp,57);
+ setDie(3);bossTick();assert.throws(()=>g.roll('b','b'));assert.equal(e('d').hp,57);assert.equal(g.snapshot().bossRollPlayerId,null);assert.throws(()=>g.roll('a','a'));
+ setDie(2);bossTick();assert.equal(e('b').hp,57);
 });
-test('Words: boss roll starts at next living hero when previous victim dies, timeout rolls once',()=>{
+test('Words: boss roll starts at next living hero when previous victim dies, server rolls once',()=>{
  const {g,e,foe,bossTick,tick,setDie}=fixture();foe('boss','Палач');bossTick();e('a').hp=0;e('a').alive=false;
- bossTick();assert.equal(g.snapshot().bossRollPlayerId,'b');setDie(1);tick();assert.equal(e('c').hp,57);assert.equal(g.snapshot().bossRollPlayerId,null);
+ setDie(1);bossTick();assert.equal(e('c').hp,57);tick();assert.equal(e('c').hp,57);assert.equal(g.snapshot().bossRollPlayerId,null);
 });
-test('Words: actual turn sequence reaches boss roll and only previous target can roll',()=>{
+test('Words §2: two real rounds resolve both boss attacks without player input',()=>{
  const {g,foe,tick,e}=fixture(2);foe('boss','Палач');
+ for(const id of ['a','b'])e('monster:1:'+id).alive=false;
  for(let k=0;k<4;k++){
   const id=g.snapshot().activePlayerId!;assert.equal(g.snapshot().phase,'roll');g.pass(id,id);
-  for(let n=0;n<12&&g.snapshot().phase==='enemy'&&!g.snapshot().bossRollPlayerId;n++)tick();
+  for(let n=0;n<12&&g.snapshot().phase==='enemy';n++){assert.equal(g.snapshot().bossRollPlayerId,null);tick();}
  }
- assert.equal(g.snapshot().bossRollPlayerId,'a');const before=e('b').hp;g.roll('a','a');assert.equal(e('b').hp,before-3);
+ assert.equal(g.snapshot().round,3);assert.equal(e('a').hp,57);assert.equal(e('b').hp,57);
+ assert.equal(g.snapshot().events.filter(event=>event.text.includes('Кубик цели босса')).length,1);
 });

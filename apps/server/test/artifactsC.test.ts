@@ -18,7 +18,7 @@ test('C1: modifier thresholds, pre-action values, all living wounded and decease
  assert.equal(facePower(action(2,'сталь','упреждение'),a,b,table),10);
  assert.equal(facePower(action(2,'издыхание','милость'),a,b,table),4);
  b.hp=4;assert.equal(facePower(action(2,'издыхание','милость'),a,b,table),8);
- b.hp=5;assert.equal(facePower(action(2,'милость'),a,b,table),2);
+ b.hp=5;assert.equal(facePower(action(2,'милость'),a,b,table),4); // 3.4.7 §14 includes exactly half HP.
  assert.equal(facePower(action(0,'энергия','кровожадность','скорбь'),a,b,table),5);
  assert.equal(facePower(action(2,'эго'),a,a,table),4);assert.equal(facePower(action(2,'эго'),a,b,table),2);
 });
@@ -49,7 +49,16 @@ test('C: strike plus execution checks threshold after the strike',()=>{const g=g
 test('C: face immortality survives recipient turn and expires at source turn',()=>{const g=game(),b=actor(g,'b');choose(g,306);pick(g,'b');assert.ok(g.snapshot().combatants.find(c=>c.id==='b')!.effects?.some(e=>e.kind==='immortal'));internal(g).harm(b,100,'test');assert.equal(b.hp,1);internal(g).applyStartOfTurn(b);internal(g).expireCasterEffects('b');internal(g).harm(b,100,'test');assert.equal(b.hp,1);assert.equal(b.alive,true);internal(g).expireCasterEffects('a');assert.ok(!g.snapshot().combatants.find(c=>c.id==='b')!.effects?.some(e=>e.kind==='immortal'));internal(g).harm(b,100,'test');assert.equal(b.alive,false);});
 test('C: resurrection supports edited target count and rejects incomplete selections atomically',()=>{const balance=defaultBalance();balance.artifacts['artifact-v4-324']!.faceValue=2;const g=new BattleSession(players,()=>1000,()=>1,()=>0,undefined,balance);for(const id of ['b','c']){const c=actor(g,id);c.hp=0;c.alive=false;}choose(g,324);assert.equal(g.snapshot().pendingAction?.reviveCount,2);assert.throws(()=>g.target('a','b','a'));assert.equal(actor(g,'b').alive,false);g.target('a',{targetId:'b',scatterIds:['c']},'a');assert.equal(actor(g,'b').hp,actor(g,'b').maxHp);assert.equal(actor(g,'c').hp,actor(g,'c').maxHp);});
 test('C: scatter uses explicitly selected neighbors and rejects duplicates',()=>{const g=game();choose(g,316);const allowed=g.snapshot().scatterCandidates!.b!;assert.equal(allowed.length,2);assert.throws(()=>g.target('a',{targetId:'b',scatterIds:[allowed[0],allowed[0]]},'a'));assert.equal(actor(g,'b').shield,0);g.target('a',{targetId:'b',scatterIds:allowed},'a');for(const id of ['b',...allowed])assert.equal(actor(g,id).shield,1);});
-test('C: all monsters includes every living enemy plus only selected optional heroes',()=>{const g=game(),b=actor(g,'b'),d=actor(g,'d');b.maxHp=b.hp=d.maxHp=d.hp=20;choose(g,292);const state=g.snapshot();assert.equal(state.pendingAction?.optionalHeroIds?.length,4);assert.ok(state.availableTargetIds.includes('boss'));assert.throws(()=>g.target('a',{targetId:'boss',scatterIds:['boss']},'a'));g.target('a',{targetId:'boss',scatterIds:['b']},'a');assert.equal(b.hp,18);assert.equal(d.hp,20);});
+test('C: §24 all monsters automatically affects enemies and boss only',()=>{
+ const g=game(),b=actor(g,'b'),d=actor(g,'d');
+ for(const c of entities(g).values())c.maxHp=c.hp=20;
+ choose(g,292);
+ assert.equal(g.snapshot().pendingAction,null);
+ assert.throws(()=>g.target('a',{targetId:'boss',scatterIds:['boss']},'a'));
+ assert.throws(()=>g.target('a',{targetId:'boss',scatterIds:['b']},'a'));
+ assert.equal(b.hp,20);assert.equal(d.hp,20);
+ for(const c of entities(g).values())if(c.kind==='monster'||c.kind==='boss')assert.equal(c.hp,18);
+});
 test('C: Finte mana applies at roll and again if chosen; same face on both dice triggers twice',()=>{const g=game(),a=actor(g);grant(g,65);g.debugSetRoll({first:1,second:2});assert.equal(a.mana,1);assert.equal(g.snapshot().phase,'choose');g.choose('a',0,'a');assert.equal(a.mana,2);const h=game();grant(h,65);h.roll('a','a');assert.equal(actor(h).mana,2);h.choose('a',0,'a');assert.equal(actor(h).mana,3);});
 test('C: targeted Finte requests mandatory target, then returns to original choice; Growth counts each use',()=>{const g=game(),b=actor(g,'b');b.hp=b.maxHp=20;grant(g,300);g.debugSetRoll({first:1,second:2});assert.equal(g.snapshot().pendingAction?.automatic,'finte');assert.throws(()=>g.cancelChoice('a'));assert.throws(()=>g.finishTurn('a','a'));pick(g,'b');assert.equal(b.hp,17);assert.equal(g.snapshot().phase,'choose');assert.equal(g.snapshot().diceFaces!.a![0]!.value,4);g.choose('a',0,'a');pick(g,'b');assert.equal(b.hp,13);assert.equal(g.snapshot().diceFaces!.a![0]!.value,5);});
 test('C: Rage repeats same face after kill and cannot be cancelled into another die',()=>{const g=game(),b=actor(g,'b'),d=actor(g,'d');b.hp=2;d.hp=d.maxHp=20;choose(g,81);pick(g,'b');assert.equal(b.alive,false);assert.equal(g.snapshot().pendingAction?.automatic,'rage');assert.throws(()=>g.cancelChoice('a'));pick(g,'d');assert.equal(d.hp,18);assert.notEqual(g.snapshot().phase,'target');});

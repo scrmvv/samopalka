@@ -4,7 +4,7 @@ import type { SeededRandom } from './random.js';
 export type StrategyId = 'random' | 'aggressive' | 'support' | 'mixed';
 export type PlayerAction =
   | { kind: 'roll' }
-  | { kind: 'choose'; index: 0 | 1 }
+  | { kind: 'choose'; index: number }
   | { kind: 'target'; id: string }
   | { kind: 'pass' };
 
@@ -47,8 +47,9 @@ export function makePolicy(id: StrategyId): AgentPolicy {
         const faces = snapshot.diceFaces?.[playerId];
         if (!faces || faces.length !== 6) throw new Error('Dice faces unavailable');
         const scores = snapshot.rolls.map(faceNum => scoreFace(faces[faceNum - 1]!, snapshot, playerId, id));
-        const chosen = scores[0] === scores[1] ? choice(random, 2) : (scores[0]! > scores[1]! ? 0 : 1);
-        return {kind:'choose', index:chosen as 0 | 1};
+        const best=Math.max(...scores);
+        const options=scores.flatMap((score,index)=>score===best?[index]:[]);
+        return {kind:'choose', index:options.length===1?options[0]!:options[choice(random,options.length)]!};
       }
       if (snapshot.phase === 'target') {
         if (!snapshot.availableTargetIds.length) return {kind:'pass'};

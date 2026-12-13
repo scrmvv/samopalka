@@ -4,7 +4,7 @@ import {BattleSession} from '../src/battle.js';
 import {defaultBalance,loadBalance} from '../src/balance.js';
 import type {CombatantSnapshot} from '@samopalka/shared';
 const players=[{id:'a',heroId:'adept' as const},{id:'b',heroId:'warrior' as const}];
-for(const [hp,expected] of [[4,4],[5,2],[10,2]])test(`F: corrected Mercy face at ${hp}/10`,()=>{
+for(const [hp,expected] of [[4,4],[5,4],[10,2]])test(`F: §14 Mercy includes half HP at ${hp}/10`,()=>{
  const g=new BattleSession(players,()=>1000,()=>1,()=>0);const entities=(g as unknown as {combatants:Map<string,CombatantSnapshot>}).combatants;
  const a=entities.get('a')!,b=entities.get('b')!;a.maxHp=20;a.hp=5;b.maxHp=10;b.hp=hp!;
  g.debugGrantArtifact({playerId:'a',artifactId:'artifact-v4-227',faceIndex:0});g.roll('a','a');g.choose('a',0,'a');g.target('a','b','a');

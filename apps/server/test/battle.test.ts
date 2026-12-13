@@ -50,7 +50,7 @@ test('нельзя делать бросок или выбирать за дру
   assert.throws(()=>session.roll('b','b'),/другого игрока/);
   session.roll('a','a');
   assert.throws(()=>session.choose('b',0,'b'),/другого игрока/);
-  assert.throws(()=>session.choose('a',3,'a'),/один из двух/);
+  assert.throws(()=>session.choose('a',3,'a'),/один из выпавших/); // §21 variable roll count
 });
 
 test('таймаут пропускает ход, враги всё равно атакуют, второй пропуск — кик', () => {
@@ -228,7 +228,7 @@ test('время хода настраивается отдельно от во�
 
 test('создание комнаты, выбор героев, синхронизация действий',()=>{
   const notices:string[]=[];
-  const mgr=new RoomManager(code=>notices.push(code));
+  const mgr=new RoomManager(code=>notices.push(code),undefined,undefined,false,undefined,()=>0);
   const {code}=mgr.create({nickname:'Host',name:'Зал',maxPlayers:2,token:'host123456789012345'},'host');
   mgr.join({code,nickname:'Guest',token:'guest12345678901234'},'guest');
   mgr.chooseHero('host','warrior');mgr.chooseHero('guest','healer');
@@ -239,7 +239,7 @@ test('создание комнаты, выбор героев, синхрони
 });
 
 test('только хост может запустить следующий этаж через RoomManager',()=>{
-  const manager=new RoomManager();
+  const manager=new RoomManager(undefined,undefined,undefined,false,undefined,()=>0);
   const {code}=manager.create({nickname:'Host',name:'Путь',maxPlayers:2,token:'host123456789012345'},'h');
   manager.join({code,nickname:'Guest',token:'guest12345678901234'},'g');
   manager.chooseHero('h','warrior');manager.chooseHero('g','healer');

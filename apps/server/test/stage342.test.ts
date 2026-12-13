@@ -110,7 +110,7 @@ test('3.4.2: face artifact requires an explicit 0..5 selection and retains other
 });
 
 test('3.4.2: personal rest roll is authorized by the room socket identity',()=>{
-  const mgr=new RoomManager();
+  const mgr=new RoomManager(undefined,undefined,undefined,false,undefined,()=>0);
   const {code,playerId}=mgr.create({nickname:'Host',name:'Артефакты',maxPlayers:2,token:'abcdefghijklmnop1'},'h');
   mgr.join({code,nickname:'Guest',token:'abcdefghijklmnop2'},'g');
   mgr.chooseHero('h','warrior');mgr.chooseHero('g','healer');

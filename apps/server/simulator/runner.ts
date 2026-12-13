@@ -117,7 +117,6 @@ export function simulate(options: SimulationOptions): SimulationResult {
           break;
         }
         case 'enemy':
-          if(state.bossRollPlayerId){battle.roll(state.bossRollPlayerId,state.bossRollPlayerId);action='bossTargetRoll';break;}
           now=Math.max(now+1,state.deadlineAt??now+500)+1;
           battle.tick(()=>true,id=>id);
           action='tickEnemy';break;

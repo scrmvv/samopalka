@@ -125,13 +125,14 @@ test('3.4.1 catalog presents uniform term Дальность',()=>{
   assert.ok(!FOES.some(f=>f.description.includes('Дальнобойность')));
 });
 
-test('boss first target is the first living hero regardless of pool RNG',()=>{
+test('§1 boss first target follows the randomly selected floor starter',()=>{
   const def=FOES.find(f=>f.name==='Палач')!;
   for(const f of [fixture(undefined,()=>0),fixture(undefined,()=>1)]){
     f.intern.foeDefinitions.set('boss',def);
     f.intern.actor('boss').name=def.name;
     f.intern.bossPhase();
-    assert.ok(f.intern.actor('a').hp<f.intern.actor('a').maxHp);
-    assert.equal(f.intern.actor('b').hp,f.intern.actor('b').maxHp);
+    const first=f.battle.activePlayer()!,other=first==='a'?'b':'a';
+    assert.ok(f.intern.actor(first).hp<f.intern.actor(first).maxHp);
+    assert.equal(f.intern.actor(other).hp,f.intern.actor(other).maxHp);
   }
 });

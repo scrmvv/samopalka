@@ -60,7 +60,7 @@
 .battle-die.interactive {cursor:pointer}.battle-die.interactive:hover {background:#294042;border-color:#f3c88b;transform:translate(-2px,-2px);box-shadow:3px 3px #061114}
 .battle-roll-note,.battle-choice-label {color:#a3b7b1;font-size:10px;line-height:1.6;min-height:24px;margin:14px 0 8px}
 .battle-choice-label {color:#ecc98e}
-.battle-roll-results.compact {display:flex;gap:10px;justify-content:center;min-height:90px}
+.battle-roll-results.compact {display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:90px}
 .battle-roll-results .battle-die {min-height:84px;min-width:132px;max-width:170px;padding:7px 9px}
 .battle-roll-results .battle-effect-symbol {font-size:22px}
 .battle-artifact-stack {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -716,7 +716,7 @@
   .battle-die strong { font-size: 11px; line-height: 1.55; min-height: 32px; }
   .battle-die-no { font-size: 11px; }
   .battle-roll-note, .battle-choice-label { font-size: 12px; line-height: 1.55; }
-  .battle-roll-results .battle-die { min-width: 0; flex: 1 1 0; max-width: none; }
+  .battle-roll-results .battle-die { min-width: 0; flex: 1 1 80px; max-width: none; }
   .artifact-placeholder { min-width: 0; padding: 10px 8px; gap: 8px; }
   .artifact-placeholder strong { font-size: 10px; }
   .artifact-placeholder small { font-size: 12px; line-height: 1.45; }

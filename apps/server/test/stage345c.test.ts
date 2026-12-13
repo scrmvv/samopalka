@@ -36,7 +36,7 @@ test('3.4.5c: edited revival count selects distinct dead heroes, not HP',()=>{
   game.castSpell('a',spell.id,['b','c']);assert.equal(b.hp,b.maxHp);assert.equal(c.hp,c.maxHp);assert.ok(b.alive&&c.alive);assert.equal(actors.get('a')!.mana,94);
 });
 test('3.4.5c: room rejects voluntary skip before roll, choice and target; accepts end after resolved die',()=>{
-  const m=new RoomManager();const {code,playerId}=m.create({nickname:'Host',name:'test',maxPlayers:2,token:'abcdefghijklmnop1'},'h');m.join({code,nickname:'Guest',token:'abcdefghijklmnop2'},'g');m.chooseHero('h','adept');m.chooseHero('g','warrior');m.setReady('h',true);m.setReady('g',true);m.start('h');
+  const m=new RoomManager(undefined,undefined,undefined,false,undefined,()=>0);const {code,playerId}=m.create({nickname:'Host',name:'test',maxPlayers:2,token:'abcdefghijklmnop1'},'h');m.join({code,nickname:'Guest',token:'abcdefghijklmnop2'},'g');m.chooseHero('h','adept');m.chooseHero('g','warrior');m.setReady('h',true);m.setReady('g',true);m.start('h');
   const game=(m as unknown as {rooms:Map<string,{game:BattleSession}>}).rooms.get(code)!.game;game.debugSetFace({playerId,index:0,word:'strike',value:1});game.debugSetStat({id:playerId,field:'mana',value:3});
   assert.throws(()=>m.passTurn('h'),/Сначала/);game.debugSetRoll({first:1,second:1});assert.throws(()=>m.passTurn('h'),/Сначала/);m.selectDice('h',0);assert.equal(game.snapshot().phase,'target');assert.throws(()=>m.passTurn('h'),/Сначала/);
   m.selectTarget('h',game.snapshot().availableTargetIds.find(id=>id.startsWith('monster:'))!);assert.equal(game.snapshot().phase,'spell');m.passTurn('h');assert.equal(game.snapshot().phase,'enemy');

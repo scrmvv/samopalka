@@ -6,7 +6,7 @@ const host={nickname:'Host',name:'Тестовая комната',maxPlayers:2,
 const guest={nickname:'Guest',token:'abcdefghijklmnop2'};
 function game(debugEnabled:boolean){
   let now=1000;
-  const manager=new RoomManager(()=>{},()=>now,undefined,debugEnabled);
+  const manager=new RoomManager(()=>{},()=>now,undefined,debugEnabled,undefined,()=>0);
   const {code,playerId}=manager.create(host,'host-socket');
   manager.join({...guest,code},'guest-socket');
   manager.chooseHero('host-socket','warrior');

@@ -33,7 +33,7 @@ export class RoomError extends Error {}
 export class RoomManager {
   private rooms = new Map<string, Room>();
   private sockets = new Map<string, { code: string; id: string }>();
-  constructor(private readonly notify: (code: string) => void = () => {}, private readonly clock: () => number = Date.now, private readonly onKick?: (socketId: string, reason: string) => void, private readonly debugEnabled = false, private readonly getBalance:()=>Balance=defaultBalance) {}
+  constructor(private readonly notify: (code: string) => void = () => {}, private readonly clock: () => number = Date.now, private readonly onKick?: (socketId: string, reason: string) => void, private readonly debugEnabled = false, private readonly getBalance:()=>Balance=defaultBalance, private readonly pickIndex?:(length:number)=>number) {}
 
   private code(): string {
     for (let tries = 0; tries < 100; tries++) {
@@ -220,7 +220,7 @@ export class RoomManager {
       throw new RoomError('Все игроки должны выбрать героя, быть в сети и нажать «Готов».');
     }
     room.status = 'started';
-    room.game = new BattleSession(room.players.map(p => ({ id: p.id, heroId: p.heroId!, nickname:p.nickname })), this.clock, undefined, undefined, undefined, this.getBalance());
+    room.game = new BattleSession(room.players.map(p => ({ id: p.id, heroId: p.heroId!, nickname:p.nickname })), this.clock, undefined, this.pickIndex, undefined, this.getBalance());
     this.touch(room);
     return room.code;
   }

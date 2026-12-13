@@ -77,7 +77,6 @@ export type SpellChoice = {
   targets: string[];
   available: boolean;
   reviveCount?: number;
-  optionalHeroIds?: string[];
   /** Select up to two eligible neighbors of the main target. */
   scatterCandidates?: Record<string,string[]>;
   cleansePoints?: number;
@@ -102,7 +101,7 @@ export type ArtifactAction={instanceId:string;kind:"use"|"target"|"face"|"cleans
 export type RewardDraft = { playerId: string | null; offers: ArtifactCard[]; completed: boolean; chosenIds: string[] };
 export type CampRollResult = { playerId: string; die: number; healed: number; hp: number; maxHp: number };
 export type CampRest = { pendingPlayerIds: string[]; results: CampRollResult[]; completed: boolean };
-export type PendingAction = { kind: DiceFace['kind']; value: number; label: string; faceIndex?: number; words?: string[]; reviveCount?: number; optionalHeroIds?: string[]; automatic?: 'finte' | 'rage' | 'forced' };
+export type PendingAction = { kind: DiceFace['kind']; value: number; label: string; faceIndex?: number; words?: string[]; reviveCount?: number; automatic?: 'finte' | 'rage' | 'forced' };
 export type BattleVisual = { type: 'turn' | 'strike' | 'heal' | 'shield' | 'mana' | 'spell'; actorId?: string; targetId?: string };
 export type BattleEvent = { id: number; kind: 'system' | 'turn' | 'dice' | 'action' | 'timeout'; text: string; visual?: BattleVisual };
 export type BattleSnapshot = {
@@ -115,7 +114,7 @@ export type BattleSnapshot = {
   bossRollPlayerId?: string | null;
   deadlineAt: number | null;
   serverTime: number;
-  rolls: [number, number] | null;
+  rolls: number[] | null;
   events: BattleEvent[];
   missedTurns: Record<string,number>;
   combatants: CombatantSnapshot[];

@@ -51,7 +51,7 @@ test('D: conditional, flat and indexed numeric modifiers use editable balance va
 test('D: Heavy, Recharge, Poison, Pain and Decay immunity act at server paths',()=>{
  const g=game();grant(g,26);g.debugGrantArtifact({playerId:'a',artifactId:id(97),faceIndex:0});assert.ok(!face(g).words?.includes('тяжесть'));
  grant(g,71);g.debugGrantArtifact({playerId:'a',artifactId:id(270),faceIndex:0});assert.ok(!face(g).words?.includes('перезарядка'));
- grant(g,72);i(g).addStatus(actor(g),'poison',4,'b');assert.ok(!actor(g).effects?.some(e=>e.kind==='poison'));
+ grant(g,72);i(g).addStatus(actor(g),'poison',4,'b');assert.equal(actor(g).effects?.find(e=>e.kind==='poison')?.amount,4); // §22 immunity blocks damage only.
  grant(g,210);grant(g,11);setFace(g,'strike',2);assert.ok(!face(g).words?.includes('боль'));const hp=actor(g).hp;i(g).harm(actor(g),2,'pain',{pain:true});assert.equal(actor(g).hp,hp);
  grant(g,211);setFace(g,'decay',3);assert.ok(!face(g).words?.includes('гниение'));i(g).applyFaceAftermath('a',{...face(g),faceIndex:0});assert.equal(face(g).value,3);
 });
@@ -89,8 +89,10 @@ test('D: direct consumables spend once, grant correct resources and temporary fa
  assert.equal(a.mana,7);assert.equal(actor(g,'b').mana,2);assert.equal(a.effects?.find(e=>e.kind==='regeneration')?.amount,3);assert.ok(face(g).words?.includes('буйство'));assert.ok(face(g).words?.includes('самолечение'));assert.equal(face(g).value,2);assert.ok(g.snapshot().combatants.find(c=>c.id==='a')?.effects?.some(e=>e.kind==='extraTurn'));
  g.pass('a','a');assert.ok(!face(g).words?.includes('буйство'));assert.ok(!face(g).words?.includes('самолечение'));
 });
-test('D: bonus/malus to rolls are clamped to 1..6 and do not alter debug-forced rolls',()=>{
- const g=game(()=>6);grant(g,350);g.roll('a','a');assert.deepEqual(g.snapshot().rolls,[6,6]);const h=game(()=>2);grant(h,73);h.roll('a','a');assert.deepEqual(h.snapshot().rolls,[1,1]);const j=game(()=>4);grant(j,350);j.roll('a','a');assert.deepEqual(j.snapshot().rolls,[5,5]);
+test('D: §21 roll bonuses change option count without shifting values',()=>{
+ const g=game(()=>6);grant(g,350);g.roll('a','a');assert.deepEqual(g.snapshot().rolls,[6,6,6]);
+ const h=game(()=>2);grant(h,73);h.roll('a','a');assert.deepEqual(h.snapshot().rolls,[2]);
+ const j=game(()=>4);grant(j,350);j.roll('a','a');assert.deepEqual(j.snapshot().rolls,[4,4,4]);
 });
 test('D: third roll is mandatory, can only be used after normal roll and cannot be cancelled',()=>{
  const dice=[1,2,3],g=game(()=>dice.shift()??1);setFace(g,'strike',2,2);grant(g,139);assert.equal(action(g,139)?.available,false);assert.throws(()=>use(g,139));g.roll('a','a');assert.equal(action(g,139)?.available,true);use(g,139);assert.equal(g.snapshot().pendingAction?.faceIndex,2);assert.equal(g.snapshot().pendingAction?.automatic,'forced');assert.throws(()=>g.cancelChoice('a'));assert.throws(()=>use(g,139));const hp=actor(g,'b').hp;g.target('a','b','a');assert.equal(actor(g,'b').hp,hp-2);

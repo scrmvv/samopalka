@@ -110,7 +110,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const [rewardFaceIndex,setRewardFaceIndex] = useState<number|null>(null);
   const [selectedReward,setSelectedReward] = useState<string|null>(null);
   const [targetSetup,setTargetSetup] = useState<TargetSetup|null>(null);
-  const [pendingSpell,setPendingSpell] = useState<{id:string;free:boolean}|null>(null);
+  const [chosenSpell,setPendingSpell] = useState<{id:string;free:boolean}|null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const [boardSize,setBoardSize] = useState({width:1050,height:700});
   useEffect(()=>{
@@ -176,6 +176,8 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const myArtifacts = game.inventories?.[playerId] ?? [];
   const mySpells = game.spells?.[playerId] ?? [];
   const freeCastReady = game.spellFree?.[playerId]===true;
+  const mandatoryStrike=mySpells.find(option=>option.id==='spell-react-138');
+  const pendingSpell=mandatoryStrike?{id:mandatoryStrike.id,free:false}:chosenSpell;
   const reward = game.rewardDraft;
   const rewardActor = room.players.find(p=>p.id===reward?.playerId);
   useEffect(()=>{setSelectedReward(null);setRewardFaceIndex(null);},[reward?.playerId,game.floor]);
@@ -184,7 +186,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const mayChooseReward = game.phase==='rest' && reward?.playerId===playerId && online && !busy;
   const activeFaces = active?.heroId ? displayFaces(active.id,game.diceFaces?.[active.id] ?? HERO_DICE[active.heroId]) : [];
   const title = game.phase==='summon' ? 'ХОД СОЮЗНОГО МОНСТРА' : game.phase==='enemy' ? 'ХОД МОНСТРОВ' : game.phase==='paused' ? 'ИГРА ПРИОСТАНОВЛЕНА' : game.phase==='rest' ? (camp?.completed ? 'ПРИВАЛ · НАГРАДЫ' : 'ПРИВАЛ · БРОСОК') : game.phase==='finished' ? 'ПАРТИЯ ОКОНЧЕНА' : myTurn ? 'ВАШ ХОД' : `ХОДИТ: ${active?.nickname ?? 'ИГРОК'}`;
-  const awaiting = game.phase==='summon'&&online ? (myTurn?'Выберите цель союзного монстра.':'Владелец выбирает цель союзного монстра.') : !online ? 'Соединение прервано. Возвращаемся в игру…' : game.phase==='paused' ? 'В комнате не осталось участников.' : game.phase==='enemy' ? (game.bossRollPlayerId?game.bossRollPlayerId===playerId?'Бросьте один кубик для выбора цели босса.':`${room.players.find(p=>p.id===game.bossRollPlayerId)?.nickname??'Игрок'} бросает кубик цели босса.`:'Монстры готовятся ответить…') : game.phase==='rest' ? (camp?.completed ? 'Привал: герои выбирают артефакты и улучшения кубиков.' : 'Привал: каждый игрок бросает кубик для восстановления HP.') : game.phase==='finished' ? 'Результат партии отображается на поле.' : myTurn ? game.phase==='roll' ? 'Бросьте два кубика.' : game.phase==='choose' ? 'Выберите одну из двух граней.' : game.phase==='spell' ? 'Можно применять заклинания или завершить ход.' : 'Выберите подсвеченную цель на поле.' : 'Ожидайте действия другого игрока.';
+  const awaiting = game.phase==='summon'&&online ? (myTurn?'Выберите цель союзного монстра.':'Владелец выбирает цель союзного монстра.') : !online ? 'Соединение прервано. Возвращаемся в игру…' : game.phase==='paused' ? 'В комнате не осталось участников.' : game.phase==='enemy' ? 'Монстры готовятся ответить…' : game.phase==='rest' ? (camp?.completed ? 'Привал: герои выбирают артефакты и улучшения кубиков.' : 'Привал: каждый игрок бросает кубик для восстановления HP.') : game.phase==='finished' ? 'Результат партии отображается на поле.' : myTurn ? mandatoryStrike ? 'Выберите цель обязательного удара.' : game.phase==='roll' ? 'Бросьте кубики.' : game.phase==='choose' ? 'Выберите выпавшую грань.' : game.phase==='spell' ? 'Можно применять заклинания или завершить ход.' : 'Выберите подсвеченную цель на поле.' : 'Ожидайте действия другого игрока.';
   const rolls = useMemo(()=>game.rolls?.map((n,i)=>({n,index:i,face: activeFaces[n-1]})) ?? [],[game.rolls,activeFaces]);
   // Dead monsters remain in the server's history but must not occupy table space.
   // Keep the original sprite index so survivors do not change appearance after kills.
@@ -205,14 +207,13 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const cleansing=pendingSpell?selectedSpell?.cleansePoints!==undefined:Boolean(game.pendingAction?.label.toLocaleLowerCase('ru-RU').includes('очищение'));
   const reviveCount=pendingSpell?selectedSpell?.reviveCount??0:game.pendingAction?.reviveCount??0;
   const multiRevive=reviveCount>1;
-  const optionalHeroes=pendingSpell?selectedSpell?.optionalHeroIds:game.pendingAction?.optionalHeroIds;
-  const candidateIds=(id:string)=>optionalHeroes??(multiRevive?(pendingSpell?selectedSpell?.targets??[]:game.availableTargetIds).filter(t=>t!==id):(pendingSpell?selectedSpell?.scatterCandidates?.[id]:game.scatterCandidates?.[id])??[]);
+  const candidateIds=(id:string)=>(multiRevive?(pendingSpell?selectedSpell?.targets??[]:game.availableTargetIds).filter(t=>t!==id):(pendingSpell?selectedSpell?.scatterCandidates?.[id]:game.scatterCandidates?.[id])??[]);
   const affectedIds=targetSetup?(pendingSpell&&selectedSpell?.cleanseAllHeroIds?selectedSpell.cleanseAllHeroIds:[targetSetup.targetId,...targetSetup.scatterIds]):[];
   const cleanseable=(id:string)=>game.cleanseOptions?.[id]??(combatants.get(id)?.effects??[]).filter(e=>CLEANSEABLE.has(e.kind)&&e.amount>0).map(e=>({key:e.kind,label:EFFECT_INFO[e.kind].label,amount:e.amount}));
   const cleanseNeed=(id:string)=>Math.min((pendingSpell?selectedSpell?.cleansePoints:game.targetPowers?.[id]??game.pendingAction?.value)??0,cleanseable(id).reduce((sum,e)=>sum+e.amount,0));
   const cleanseSpent=(id:string)=>Object.values(targetSetup?.cleanseSelections[id]??{}).reduce((a,b)=>a+b,0);
   const scatterRequired=targetSetup?(multiRevive?Math.max(0,reviveCount-1):scatter?Math.min(2,candidateIds(targetSetup.targetId).length):0):0;
-  const readyToSubmit=Boolean(targetSetup&&(!pendingSpell||selectedSpell?.available)&&(optionalHeroes||targetSetup.scatterIds.length===scatterRequired)&&affectedIds.every(id=>!cleansing||cleanseSpent(id)===cleanseNeed(id)));
+  const readyToSubmit=Boolean(targetSetup&&(!pendingSpell||selectedSpell?.available)&&(targetSetup.scatterIds.length===scatterRequired)&&affectedIds.every(id=>!cleansing||cleanseSpent(id)===cleanseNeed(id)));
   useEffect(()=>setTargetSetup(null),[game.phase,game.activePlayerId,game.pendingAction?.faceIndex,game.pendingAction?.automatic]);
   useEffect(()=>setPendingSpell(null),[game.activePlayerId,game.phase]);
   useEffect(()=>{if(pendingSpell&&!selectedSpell?.available){setPendingSpell(null);setTargetSetup(null);}},[pendingSpell,selectedSpell?.available]);
@@ -223,7 +224,6 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
     setTargetSetup(null);
     // Mass cleansing needs one allocation per affected hero, even without target click.
     const autoTarget=choice.targets.length===1&&choice.targets[0]===playerId?playerId:undefined;
-    if(choice.optionalHeroIds){setPendingSpell({id:spellId,free});setTargetSetup({targetId:'',scatterIds:[],cleanseSelections:{}});return;}
     if(choice.targets.length===0 || autoTarget){
       const affected=choice.cleanseAllHeroIds??(autoTarget?[autoTarget]:[]);
       if((autoTarget&&(choice.scatterCandidates?.[autoTarget]?.length??0)>0)||((choice.cleansePoints??0)>0&&affected.some(id=>cleanseable(id).length>0))){
@@ -246,7 +246,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
       setPendingSpell(null);
       return;
     }
-    if(multiRevive||optionalHeroes){setTargetSetup({targetId:id,scatterIds:[],cleanseSelections:{}});return;}
+    if(multiRevive){setTargetSetup({targetId:id,scatterIds:[],cleanseSelections:{}});return;}
     if(!scatter&&!cleansing){onAction('game:target', id);return;}
     const needCleanse=cleanseable(id).length>0;
     if(!candidateIds(id).length&&!needCleanse){
@@ -257,7 +257,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const toggleScatter=(id:string)=>setTargetSetup(old=>{
     if(!old)return old;
     const already=old.scatterIds.includes(id);
-    const scatterIds=already?old.scatterIds.filter(x=>x!==id):(optionalHeroes||old.scatterIds.length<scatterRequired)?[...old.scatterIds,id]:old.scatterIds;
+    const scatterIds=already?old.scatterIds.filter(x=>x!==id):(old.scatterIds.length<scatterRequired)?[...old.scatterIds,id]:old.scatterIds;
     const clean={...old.cleanseSelections};if(already)delete clean[id];
     return {...old,scatterIds,cleanseSelections:clean};
   });
@@ -271,10 +271,10 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const submitTargets=()=>{
     if(!targetSetup||!readyToSubmit)return;
     if(pendingSpell){
-      onAction('game:cast-spell',{spellId:pendingSpell.id,free:pendingSpell.free,...(targetSetup.targetId?{targetId:multiRevive?[targetSetup.targetId,...targetSetup.scatterIds]:targetSetup.targetId}:{}),cleanseSelections:targetSetup.cleanseSelections,...((scatter||optionalHeroes)?{scatterIds:targetSetup.scatterIds}:{})});
+      onAction('game:cast-spell',{spellId:pendingSpell.id,free:pendingSpell.free,...(targetSetup.targetId?{targetId:multiRevive?[targetSetup.targetId,...targetSetup.scatterIds]:targetSetup.targetId}:{}),cleanseSelections:targetSetup.cleanseSelections,...((scatter)?{scatterIds:targetSetup.scatterIds}:{})});
       setPendingSpell(null);setTargetSetup(null);return;
     }
-    onAction('game:target',{targetId:targetSetup.targetId,...((scatter||multiRevive||optionalHeroes)?{scatterIds:targetSetup.scatterIds}:{}),...(cleansing?{cleanseSelections:targetSetup.cleanseSelections}:{})});
+    onAction('game:target',{targetId:targetSetup.targetId,...((scatter||multiRevive)?{scatterIds:targetSetup.scatterIds}:{}),...(cleansing?{cleanseSelections:targetSetup.cleanseSelections}:{})});
     setTargetSetup(null);
   };
 
@@ -409,8 +409,8 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           {game.phase==='summon'&&<div className="battle-summon-prompt"><strong>{combatants.get(game.activeSummonId??'')?.name} · союзник</strong><small>{myTurn?'Выбери подсвеченную цель на поле. Кубики героя будут доступны после хода союзника.':'Владелец выбирает цель.'}</small></div>}
           {targetSetup && myTurn && (game.phase==='target'||game.phase==='summon'||pendingSpell) && <div className="battle-target-setup panel" role="dialog" aria-label="Настроить действие">
             <h3>Подтверждение действия</h3>
-            <p>{pendingSpell?selectedSpell?.title:optionalHeroes?'Массовое действие:':'Основная цель:'} <strong>{optionalHeroes?'Все монстры и босс':targetSetup.targetId?combatants.get(targetSetup.targetId)?.name:'Все герои'}</strong></p>
-            {(scatter||multiRevive||optionalHeroes) && <div className="battle-target-options"><strong>{optionalHeroes?'Все монстры и босс уже выбраны. Дополнительно можно выбрать героев:':multiRevive?`Воскрешение: выберите ещё ${scatterRequired} погибших героев`:`Разброс: выберите ${scatterRequired} соседних существ`}</strong>
+            <p>{pendingSpell?selectedSpell?.title:'Основная цель:'} <strong>{targetSetup.targetId?combatants.get(targetSetup.targetId)?.name:'Все герои'}</strong></p>
+            {(scatter||multiRevive) && <div className="battle-target-options"><strong>{multiRevive?`Воскрешение: выберите ещё ${scatterRequired} погибших героев`:`Разброс: выберите ${scatterRequired} соседних существ`}</strong>
               {candidateIds(targetSetup.targetId).length===0?<small>Соседей нет — действует только на основную цель.</small>:candidateIds(targetSetup.targetId).map(id=><button type="button" key={id} className={targetSetup.scatterIds.includes(id)?'chosen':''} onClick={()=>toggleScatter(id)}>{combatants.get(id)?.name??id} {targetSetup.scatterIds.includes(id)?'✓':''}</button>)}
             </div>}
             {cleansing && affectedIds.map(id=><div className="battle-target-options" key={id}>
@@ -426,7 +426,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           </div>}
           {pendingSpell && !targetSetup && <div className="battle-target-hint" role="status">
             <span>Выберите подсвеченную цель для «{selectedSpell?.title??'заклинания'}»</span>
-            <button type="button" className="battle-undo-choice" onClick={()=>{setPendingSpell(null);setTargetSetup(null);}}>Отменить</button>
+            {!mandatoryStrike&&<button type="button" className="battle-undo-choice" onClick={()=>{setPendingSpell(null);setTargetSetup(null);}}>Отменить</button>}
           </div>}
           {game.phase === 'target' && !pendingSpell && <div className="battle-target-hint" role="status">
               <span>{myTurn ? `${game.pendingAction?.automatic==='finte'?'Финт · ':game.pendingAction?.automatic==='rage'?'Буйство · ':game.pendingAction?.automatic==='forced'?'Обязательная грань · ':''}Выберите цель: ${game.pendingAction?.label ?? 'действие'}` : `${active?.nickname ?? 'Игрок'} выбирает цель`}</span>
@@ -434,9 +434,9 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             </div>}
           <div className="battle-six compact">{faces.map((face,index)=><DieCell key={index} face={face} number={index+1}/>)}</div>
           {game.phase==='choose' && game.rolls ? <>
-            <div className="battle-choice-label">{myTurn ? 'ВЫПАЛИ ДВА РЕЗУЛЬТАТА — ВЫБЕРИТЕ ОДИН' : `РЕЗУЛЬТАТЫ БРОСКА: ${active?.nickname ?? 'ИГРОК'}`}</div>
-            <div className="battle-roll-results compact">{rolls.map(result=><DieCell key={result.index} face={result.face} number={result.n} action={canAct&&!targetSetup&&!result.face.blocked?()=>{setPendingSpell(null);onAction('game:choose',result.index);}:undefined} />)}</div>
-          </> : <div className="battle-roll-note">{game.phase==='target' ? 'Подсвеченные фигурки доступны для выбора цели.' : game.phase==='spell' ? 'Действие гранью выполнено. Можно колдовать или завершить ход.' : 'Бросьте два кубика и выберите один результат.'}</div>}
+            <div className="battle-choice-label">{myTurn ? 'ВЫБЕРИТЕ РЕЗУЛЬТАТ БРОСКА' : `РЕЗУЛЬТАТЫ БРОСКА: ${active?.nickname ?? 'ИГРОК'}`}</div>
+            <div className="battle-roll-results compact">{rolls.map(result=><DieCell key={result.index} face={result.face} number={result.n} action={canAct&&!mandatoryStrike&&!targetSetup&&!result.face.blocked?()=>{setPendingSpell(null);onAction('game:choose',result.index);}:undefined} />)}</div>
+          </> : <div className="battle-roll-note">{mandatoryStrike?'Сначала примените обязательный удар.':game.phase==='target' ? 'Подсвеченные фигурки доступны для выбора цели.' : game.phase==='spell' ? 'Действие гранью выполнено. Можно колдовать или завершить ход.' : 'Бросьте кубики и выберите один результат.'}</div>}
           <div className="battle-artifact-stack">
             <div className="artifact-placeholder"><span>✦</span><div><strong>Артефакты</strong><small>{myArtifacts.length ? `Получено: ${myArtifacts.length}` : "Пока не получены"}</small></div></div>
             <div className="artifact-placeholder"><span>◆</span><div><strong>Ресурсы</strong><small>Мана {combatants.get(playerId)?.mana ?? 0}/{combatants.get(playerId)?.maxMana ?? 3} · Щит {combatants.get(playerId)?.shield ?? 0}</small><small className="battle-status-summary">{(combatants.get(playerId)?.effects??[]).map(e=>`${EFFECT_INFO[e.kind].label} ${e.amount}`).join(" · ") || "Нет негативных эффектов"}</small></div></div>
@@ -449,16 +449,16 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           </div>}
           {mySpells.length>0 && <div className="battle-spells" aria-label="Заклинания">
             <div className="battle-section-heading compact"><h2>✧ ЗАКЛИНАНИЯ</h2><span>Мана {combatants.get(playerId)?.mana??0}</span></div>
-            {mySpells.map(option=><div className="battle-spell-entry" key={option.id}>
+            {mySpells.filter(option=>option!==mandatoryStrike).map(option=><div className="battle-spell-entry" key={option.id}>
               <div className="battle-spell-description"><strong>{option.title}</strong><small>{option.description}</small></div>
               <button type="button" disabled={!canAct||!option.available||(combatants.get(playerId)?.mana??0)<option.cost} onClick={()=>startSpell(option.id,false)} className={pendingSpell?.id===option.id&&!pendingSpell.free?'selected':''} title={option.description}>
-                {option.cost===0?'Применить':`${option.cost} ✦`}
+                {option.cost===0?'Бесплатно':`${option.cost} ✦`}
               </button>
               {freeCastReady && option.cost>0 && <button type="button" disabled={!canAct||!option.available} className={pendingSpell?.id===option.id&&pendingSpell.free?'selected':''} onClick={()=>startSpell(option.id,true)}>Бесплатно</button>}
             </div>)}
           </div>}
           <div className="battle-action-buttons single-row">
-            {game.bossRollPlayerId?<button className="button button-primary" disabled={!online||busy||left<=0||game.bossRollPlayerId!==playerId} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубик цели босса</button>:['choose','target','spell'].includes(game.phase)?<button className="button button-primary" disabled={!canAct||game.phase!=='spell'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:pass',{})}>Завершить ход</button>:<button className="button button-primary" disabled={!canAct || game.phase!=='roll'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубики</button>}
+            {['choose','target','spell'].includes(game.phase)?<button className="button button-primary" disabled={!canAct||game.phase!=='spell'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:pass',{})}>Завершить ход</button>:<button className="button button-primary" disabled={!canAct || game.phase!=='roll'||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:roll',{})}><Dice5 size={18}/> Бросить кубики</button>}
             {game.canEscape&&myTurn&&<button type="button" className="button battle-escape-button" disabled={!canAct||!!pendingSpell||!!targetSetup} onClick={()=>onAction('game:escape',{})}>Сбежать и завершить партию</button>}
           </div>
         </section>
