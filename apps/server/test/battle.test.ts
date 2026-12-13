@@ -252,7 +252,7 @@ test('только хост может запустить следующий э�
   const active=g.activePlayer()!;g.debugSetFace({playerId:active,index:0,word:'empty',value:0});g.debugSetRoll({first:1,second:1});manager.selectDice('h',0);
   assert.equal(manager.snapshot(code)?.game?.phase,'rest');
   assert.throws(()=>manager.nextFloor('g'),/хосту/);
-  manager.rollCamp('h');manager.rollCamp('g');
+  manager.rollCamp('h');manager.rollCamp('g');manager.finishCamp('h'); // §16
   while(manager.snapshot(code)?.game?.rewardDraft?.playerId){
     const current=manager.snapshot(code)!.game!.rewardDraft!.playerId!;
     const participant=manager.snapshot(code)!.players.find(p=>p.id===current)!;

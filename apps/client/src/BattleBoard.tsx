@@ -5,7 +5,8 @@ import { ArrowLeft, CheckCircle2, Clock3, Dice5, Heart, MessageSquare, ScrollTex
 import { HEROES, needsCleanseChoice, scatterCount, HERO_DICE, type DiceFace, type RoomSnapshot, type CombatantSnapshot, type StatusEffect, type ArtifactAction } from '@samopalka/shared';
 import { HeroSprite } from './HeroSprite';
 import { DebugPanel } from './DebugPanel';
-import { radialPosition, PLAYER_RING_RADIUS, visibleMonsters, monsterGridPositions, summonBoardLayout } from './boardLayout';
+import { summonBoardLayout } from './boardLayout';
+import { notifyTurn } from './turnSound';
 
 type TargetSetup = {artifactId?:string;targetId:string;scatterIds:string[];cleanseSelections:Record<string,Record<string,number>>};
 const CLEANSEABLE=new Set<StatusEffect['kind']>(['poison','weakness','sleep','paralysis','stun','decay']);
@@ -52,15 +53,15 @@ const EFFECT_INFO: Record<StatusEffect['kind'],{symbol:string;label:string}> = {
   poison:{symbol:'☠',label:'Яд'}, weakness:{symbol:'↓',label:'Слабость'},
   stun:{symbol:'✦',label:'Оглушение'}, sleep:{symbol:'☾',label:'Сон'},
   paralysis:{symbol:'⚡',label:'Паралич'}, dodge:{symbol:'↝',label:'Уворот'},
-  regeneration:{symbol:'✚',label:'Регенерация'}, decay:{symbol:'−',label:'Гниение'},
+  regeneration:{symbol:'✚',label:'Регенерация'}, decay:{symbol:'−',label:'Гниение'}, strength:{symbol:'↑',label:'Усиление'},
   petrified:{symbol:'◇',label:'Окаменение'}, immortal:{symbol:'∞',label:'Бессмертие'}, extraTurn:{symbol:'↻',label:'Дополнительный ход'}, healFaces:{symbol:'✚',label:'Самолечение на всех гранях'}
 };
 function StatusBadges({entity}:{entity:CombatantSnapshot|undefined}){
   // Petrification must remain visible even if the hero has three or more statuses.
   const effects=(entity?.effects??[]).filter(e=>e.amount>0)
-    .sort((a,b)=>Number(['petrified','immortal','extraTurn','healFaces'].includes(b.kind))-Number(['petrified','immortal','extraTurn','healFaces'].includes(a.kind))); 
+    .sort((a,b)=>Number(['strength','petrified','immortal','extraTurn','healFaces'].includes(b.kind))-Number(['strength','petrified','immortal','extraTurn','healFaces'].includes(a.kind))); 
   if(!effects.length)return null;
-  const visibleCount=Math.max(3,effects.filter(e=>['petrified','immortal','extraTurn','healFaces'].includes(e.kind)).length);
+  const visibleCount=Math.max(3,effects.filter(e=>['strength','petrified','immortal','extraTurn','healFaces'].includes(e.kind)).length);
   return <span className="combat-effect-pills" aria-label="Активные эффекты">
     {effects.slice(0,visibleCount).map((effect,i)=>
       <span key={`${effect.kind}-${i}`} className={'combat-effect-pill status-'+effect.kind}
@@ -72,7 +73,7 @@ function StatusBadges({entity}:{entity:CombatantSnapshot|undefined}){
 }
 function DieCell({face, number, action}:{face:DiceFace;number:number;action?:()=>void}) {
   const classes = 'battle-die type-'+face.kind+(action?' interactive':'')+(face.blocked?' recharging':'');
-  const contents = <><span className="battle-die-no">{number}</span><EffectMark face={face}/><strong>{face.label}</strong>{face.blocked&&<small>ПЕРЕЗАРЯДКА</small>}</>;
+  const contents = <><span className="battle-die-no">{7-number}</span><EffectMark face={face}/><strong>{face.label}</strong>{face.blocked&&<small>ПЕРЕЗАРЯДКА</small>}</>;
   return action ? <button className={classes} type="button" title={face.note ?? face.label} onClick={action}>{contents}</button> : <div className={classes} title={face.note ?? face.label}>{contents}</div>;
 }
 function RelicControls({choice,faces,onTarget,effects,disabled,onUse}:{choice:ArtifactAction;faces:readonly DiceFace[];onTarget:()=>void;effects:{key:string;label:string;amount:number}[];disabled:boolean;onUse:(data:unknown)=>void}){
@@ -97,7 +98,7 @@ function RelicControls({choice,faces,onTarget,effects,disabled,onUse}:{choice:Ar
       :choice.kind==='use'||(choice.kind==='cleanse'&&!manualCleanse)
         ?<button type="button" disabled={locked} onClick={submit}>Применить</button>
         :<button type="button" disabled={locked} onClick={()=>setExpanded(v=>!v)}>{expanded?'Отмена':'Выбрать действие'}</button>}
-    {expanded&&!locked&&choice.kind==='face'&&<label className="battle-relic-options">Выберите грань<select value={selectedFace?face:''} onChange={e=>setFace(e.target.value)}><option value="">— Грань —</option>{choice.faceIndices?.map(i=><option key={i} value={i}>{i+1}. {faces[i]?.label}</option>)}</select></label>}
+    {expanded&&!locked&&choice.kind==='face'&&<label className="battle-relic-options">Выберите грань<select value={selectedFace?face:''} onChange={e=>setFace(e.target.value)}><option value="">— Грань —</option>{choice.faceIndices?.map(i=><option key={i} value={i}>{6-i}. {faces[i]?.label}</option>)}</select></label>}
     {expanded&&!locked&&manualCleanse&&<div className="battle-relic-options"><small>Очищение: {spent}/{need}</small>{effects.map(e=><label key={e.key}>{e.label} ({e.amount})<input type="number" min="0" max={e.amount} step="1" value={picks[e.key]??0} onChange={event=>setClean(old=>({...old,[e.key]:Math.min(e.amount,Math.max(0,Math.floor(Number(event.target.value)||0)))}))}/></label>)}</div>}
     {expanded&&!locked&&(choice.kind==='face'||manualCleanse)&&<button type="button" disabled={!ready} onClick={submit}>Подтвердить</button>}
   </div>;
@@ -152,14 +153,18 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
     lastSeenEvent.current = lastLogId;
     const effects = newEvents.flatMap(e => e.visual?.targetId ? [{key:e.id,targetId:e.visual.targetId,type:e.visual.type}] : []);
     if (effects.length) {
-      setFlashes(old => [...old,...effects].slice(-12));
+      setFlashes(old => [...old,...effects]);
       const timer = window.setTimeout(() => setFlashes(old => old.filter(item => !effects.some(e => e.key===item.key))), 1050);
       flashTimers.current.push(timer);
     }
     if (logRef.current) logRef.current.scrollTop = 0;
   }, [lastLogId, game.events]);
   useEffect(() => () => flashTimers.current.forEach(timer => window.clearTimeout(timer)), []);
-  const visualFor = (id:string) => flashes.filter(e=>e.targetId===id);
+  const visualFor = (id:string) => {
+    const active=flashes.filter(e=>e.targetId===id);
+    const damage=active.filter(e=>e.type==='strike');
+    return damage.length?damage:active;
+  };
 
   useEffect(()=> { const interval = window.setInterval(()=>setTick(Date.now()),200); return ()=>window.clearInterval(interval); },[]);
   const [serverOffset,setServerOffset] = useState(()=>game.serverTime-Date.now());
@@ -171,12 +176,18 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const active = room.players.find(p=>p.id===game.activePlayerId);
   const myTurn = Boolean(mine && game.activePlayerId===mine.id && online);
   const canAct = myTurn && !busy && left>0 && ['roll','choose','target','spell'].includes(game.phase);
+  const notified=useRef('');
+  useEffect(()=>{
+    if(!myTurn||!['roll','choose','target','spell'].includes(game.phase))return;
+    const key=[playerId,game.floor,game.turnSerial].join('/');
+    if(notified.current!==key){notified.current=key;notifyTurn();}
+  },[myTurn,playerId,game.floor,game.phase,game.turnSerial]);
   const displayFaces=(id:string,original:readonly DiceFace[])=>{
     const buff=game.combatants.find(c=>c.id===id)?.effects?.find(e=>e.kind==='healFaces');
     return buff?original.map(face=>face.label.toLocaleLowerCase('ru-RU').includes('самолечение')?face:{...face,label:`${face.label} · Самолечение`,note:`${face.label} · Временное самолечение: ${face.value*buff.amount} HP при применении.`}):original;
   };
   const faces = mine?.heroId ? displayFaces(playerId,game.diceFaces?.[playerId] ?? HERO_DICE[mine.heroId]) : [];
-  const myArtifacts = game.inventories?.[playerId] ?? [];
+  const myArtifacts = (game.inventories?.[playerId]??[]).filter(item=>!item.spent);
   const mySpells = game.spells?.[playerId] ?? [];
   const freeCastReady = game.spellFree?.[playerId]===true;
   const mandatoryStrike=mySpells.find(option=>option.id==='spell-react-138');
@@ -188,21 +199,23 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const waitingForCampRoll = Boolean(camp?.pendingPlayerIds.includes(playerId));
   const mayChooseReward = game.phase==='rest' && reward?.playerId===playerId && online && !busy;
   const activeFaces = active?.heroId ? displayFaces(active.id,game.diceFaces?.[active.id] ?? HERO_DICE[active.heroId]) : [];
-  const title = game.phase==='summon' ? 'ХОД СОЮЗНОГО МОНСТРА' : game.phase==='enemy' ? 'ХОД МОНСТРОВ' : game.phase==='paused' ? 'ИГРА ПРИОСТАНОВЛЕНА' : game.phase==='rest' ? (camp?.completed ? 'ПРИВАЛ · НАГРАДЫ' : 'ПРИВАЛ · БРОСОК') : game.phase==='finished' ? 'ПАРТИЯ ОКОНЧЕНА' : myTurn ? 'ВАШ ХОД' : `ХОДИТ: ${active?.nickname ?? 'ИГРОК'}`;
-  const awaiting = game.phase==='summon'&&online ? (myTurn?'Выберите цель союзного монстра.':'Владелец выбирает цель союзного монстра.') : !online ? 'Соединение прервано. Возвращаемся в игру…' : game.phase==='paused' ? 'В комнате не осталось участников.' : game.phase==='enemy' ? 'Монстры готовятся ответить…' : game.phase==='rest' ? (camp?.completed ? 'Привал: герои выбирают артефакты и улучшения кубиков.' : 'Привал: каждый игрок бросает кубик для восстановления HP.') : game.phase==='finished' ? 'Результат партии отображается на поле.' : myTurn ? mandatoryStrike ? 'Выберите цель обязательного удара.' : game.phase==='roll' ? 'Бросьте кубики.' : game.phase==='choose' ? 'Выберите выпавшую грань.' : game.phase==='spell' ? 'Можно применять заклинания или завершить ход.' : 'Выберите подсвеченную цель на поле.' : 'Ожидайте действия другого игрока.';
+  const title = game.phase==='summon' ? 'ХОД СОЮЗНОГО МОНСТРА' : game.phase==='enemy' ? 'ХОД МОНСТРОВ' : game.phase==='paused' ? 'ИГРА ПРИОСТАНОВЛЕНА' : game.phase==='rest' ? (reward ? 'ПРИВАЛ · НАГРАДЫ' : camp?.completed ? 'ПРИВАЛ · ИТОГИ' : 'ПРИВАЛ · БРОСОК') : game.phase==='finished' ? 'ПАРТИЯ ОКОНЧЕНА' : myTurn ? 'ВАШ ХОД' : `ХОДИТ: ${active?.nickname ?? 'ИГРОК'}`;
+  const awaiting = game.phase==='summon'&&online ? (myTurn?'Выберите цель союзного монстра.':'Владелец выбирает цель союзного монстра.') : !online ? 'Соединение прервано. Возвращаемся в игру…' : game.phase==='paused' ? 'В комнате не осталось участников.' : game.phase==='enemy' ? 'Монстры готовятся ответить…' : game.phase==='rest' ? (reward ? 'Привал: герои выбирают артефакты и улучшения кубиков.' : camp?.completed?'Итоги лечения. Ожидаем перехода к наградам.':'Привал: каждый игрок бросает кубик для восстановления HP.') : game.phase==='finished' ? 'Результат партии отображается на поле.' : myTurn ? mandatoryStrike ? 'Выберите цель обязательного удара.' : game.phase==='roll' ? 'Бросьте кубики.' : game.phase==='choose' ? 'Выберите выпавшую грань.' : game.phase==='spell' ? 'Можно применять заклинания или завершить ход.' : 'Выберите подсвеченную цель на поле.' : 'Ожидайте действия другого игрока.';
   const rolls = useMemo(()=>game.rolls?.map((n,i)=>({n,index:i,face: activeFaces[n-1]})) ?? [],[game.rolls,activeFaces]);
   // Dead monsters remain in the server's history but must not occupy table space.
   // Keep the original sprite index so survivors do not change appearance after kills.
   const allMonsters = game.combatants.filter(c => c.kind === 'monster'||c.kind==='ally');
-  const monsters = [...allMonsters.filter(c=>c.kind==='ally'&&c.alive),...visibleMonsters(allMonsters)].map(c => ({
+  const monsters = allMonsters.filter(c=>c.alive).map(c => ({
     id:c.id, ownerId:c.ownerId, ownerNickname:room.players.find(p=>p.id===c.ownerId)?.nickname ?? 'герой',
     variant: MONSTER_VARIANTS[allMonsters.indexOf(c) % MONSTER_VARIANTS.length], name:c.name,
-    allied:c.kind==='ally', behindTrait:Boolean(game.foeInfo?.[c.id]?.description.includes('Позади:')), behind:c.kind==='monster'&&(allMonsters.some(a=>a.kind==='ally'&&a.alive&&a.ownerId===c.ownerId)||Boolean(game.foeInfo?.[c.id]?.description.includes('Позади:')))
+    allied:c.kind==='ally', behindTrait:Boolean(game.foeInfo?.[c.id]?.description.includes('Позади:')), behind:c.kind==='monster'&&(Boolean(game.foeInfo?.[c.id]?.description.includes('Позади:')))
   }));
-  const hasAllies=monsters.some(m=>m.allied);
-  const summonLayout=useMemo(()=>hasAllies?summonBoardLayout(monsters,room.players.map(p=>p.id),boardSize.width,game.combatants.some(c=>c.id==='boss'&&c.alive)):null,
-    [hasAllies,boardSize.width,JSON.stringify(monsters),room.players.map(p=>p.id).join('|'),game.combatants.some(c=>c.id==='boss'&&c.alive)]);
-  const monsterPositions = summonLayout?.positions ?? monsterGridPositions(monsters, room.players.map(p => p.id), boardSize);
+  const enemies=monsters.filter(m=>!m.allied);
+  const bossAlive=game.combatants.some(c=>c.kind==='boss'&&c.alive);
+  const seats=room.players.map(p=>p.id);
+  const summonLayout=useMemo(()=>summonBoardLayout(enemies,seats,boardSize.width,bossAlive),
+    [boardSize.width,JSON.stringify(enemies),seats.join('|'),bossAlive]);
+  const monsterPositions=summonLayout.positions;
   const combatants = useMemo(() => new Map(game.combatants.map(c => [c.id, c])), [game.combatants]);
   const selectedSpell=mySpells.find(choice=>choice.id===pendingSpell?.id);
   // A spell can interrupt a face. Keep its unfinished selection until the spell and its strike resolve.
@@ -317,6 +330,19 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
     setBoardSetup(null);
   };
 
+  function renderMonster(monster:typeof monsters[number],index:number){
+    const crowded=enemies.some(other=>other!==monster&&other.ownerId===monster.ownerId);
+            const ownerActive = monster.ownerId === game.activePlayerId;
+            return <div key={monster.id} title={`${monster.name} — ${monster.allied?'союзник':'напротив'} ${monster.ownerNickname}`} className={'table-monster lane-'+(index%6)+' '+(ownerActive?'active':'')+(crowded?' crowded':'')+(monster.behindTrait?' behind':'')+(monster.allied?' allied':'')+(game.activeSummonId===monster.id?' summon-active':'')} style={monster.allied?undefined:monsterPositions[index]}>
+              <button type="button" {...targetProps(monster.id)} onClick={()=>canTarget(monster.id)?pickTarget(monster.id):setInspectedFoe(monster.id)} title={canTarget(monster.id)?'Выбрать цель':'Открыть описание монстра'} className={'table-monster-card token-interaction '+(canTarget(monster.id)?'can-target ':'')}>
+                <EnemySprite variant={monster.variant}/>
+                <strong className="combat-token-name" title={monster.name}><span>{cleanseNumber(monster.id)}{monster.name}</span></strong>{monster.allied&&<span className="summon-label">{game.activeSummonId===monster.id?'ХОД · СОЮЗНИК':'СОЮЗНИК'}</span>}
+                <CombatStats entity={combatants.get(monster.id)}/>{game.foeInfo?.[monster.id]?.currentAction && <span className="battle-monster-face" title={game.foeInfo[monster.id]!.currentAction}>⚔ {game.foeInfo[monster.id]!.currentAction!.split(',').at(-1)?.trim()}</span>}{visualFor(monster.id).map(e=><span key={e.key} className={'battle-token-flash flash-'+e.type} aria-hidden="true"/>)}
+              </button>
+              <button type="button" className="battle-foe-info" onClick={()=>setInspectedFoe(monster.id)} title={`Прочитать способности: ${monster.name}`} aria-label={`Способности монстра ${monster.name}`}><Info size={13}/></button>
+              <StatusBadges entity={combatants.get(monster.id)}/>
+            </div>;
+  }
   return <main className="battle-shell battle-circular-shell">
     <div className="battle-topline">
       <div>
@@ -334,11 +360,12 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
     <div className="battle-layout-circular">
       <section className="battle-stage-circle panel" aria-label="Поле боя">
         <span className="battle-hidden-status" aria-live="polite">{awaiting}</span>
-        <div className={`table-board players-${room.players.length}${hasAllies?(boardSize.width<=620?" with-allies summon-compact":" with-allies"):""}`} style={summonLayout?{height:summonLayout.height+2,minHeight:summonLayout.height+2}:undefined} ref={boardRef}>
+        <div className={`table-board players-${room.players.length}${(boardSize.width<=620?" with-allies summon-compact":" with-allies")}`} style={summonLayout?{height:summonLayout.height+2,minHeight:summonLayout.height+2}:undefined} ref={boardRef}>
 
           {room.players.map((p, index)=>{
             const hero = p.heroId ? HEROES.find(h=>h.id===p.heroId) : null;
-            return <div key={p.id} className={'table-seat lane-'+(index%6)+' '+(p.id===playerId?'self ':'')+(p.id===game.activePlayerId&&game.phase!=='summon'?'active ':'')+(!p.connected?'offline':'')} style={summonLayout?.seats[index]??radialPosition(index, room.players.length, PLAYER_RING_RADIUS)}>
+            const allies=monsters.filter(m=>m.allied&&m.ownerId===p.id);
+            const seat=<div key={p.id} className={'table-seat lane-'+(index%6)+' '+(p.id===playerId?'self ':'')+(p.id===game.activePlayerId&&game.phase!=='summon'?'active ':'')+(!p.connected?'offline':'')} style={allies.length?undefined:summonLayout.seats[index]}>
               <button type="button" {...targetProps(p.id)} disabled={!canTarget(p.id)} onClick={()=>pickTarget(p.id)}
                 className={'table-seat-card token-interaction '+(canTarget(p.id)?'can-target ':'')+(!combatants.get(p.id)?.alive?'defeated':'')} title={canTarget(p.id)?'Выбрать цель':''}>
                 <div className="table-seat-sprite">{p.heroId ? <HeroSprite id={p.heroId} compact/> : <div className="empty-seat">+</div>}</div>
@@ -349,23 +376,14 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
               {p.id===game.activePlayerId && game.phase!=='summon' && <span className="table-turn-badge" aria-hidden="true">ХОД</span>}
               <StatusBadges entity={combatants.get(p.id)}/>
             </div>;
-          })}
-
-          {monsters.map((monster, index)=>{
-            // Taunted or summoned monsters may share an owner; each gets its own
-            // click-safe position rather than overlapping their sprites.
-            const crowded = monsters.length > room.players.length || monsters.some((other,i)=>i!==index && other.ownerId===monster.ownerId);
-            const ownerActive = monster.ownerId === game.activePlayerId;
-            return <div key={monster.id} title={`${monster.name} — напротив ${monster.ownerNickname}`} className={'table-monster lane-'+(index%6)+' '+(ownerActive?'active':'')+(crowded?' crowded':'')+(monster.behindTrait?' behind':'')+(monster.allied?' allied':'')+(game.activeSummonId===monster.id?' summon-active':'')} style={monsterPositions[index]}>
-              <button type="button" {...targetProps(monster.id)} onClick={()=>canTarget(monster.id)?pickTarget(monster.id):setInspectedFoe(monster.id)} title={canTarget(monster.id)?'Выбрать цель':'Открыть описание монстра'} className={'table-monster-card token-interaction '+(canTarget(monster.id)?'can-target ':'')}>
-                <EnemySprite variant={monster.variant}/>
-                <strong className="combat-token-name" title={monster.name}><span>{cleanseNumber(monster.id)}{monster.name}</span></strong>{monster.allied&&<span className="summon-label">{game.activeSummonId===monster.id?'ХОД · СОЮЗНИК':'СОЮЗНИК'}</span>}
-                <CombatStats entity={combatants.get(monster.id)}/>{game.foeInfo?.[monster.id]?.currentAction && <span className="battle-monster-face" title={game.foeInfo[monster.id]!.currentAction}>⚔ {game.foeInfo[monster.id]!.currentAction!.split(',').at(-1)?.trim()}</span>}{!hasAllies&&<StatusBadges entity={combatants.get(monster.id)}/>}{visualFor(monster.id).map(e=><span key={e.key} className={'battle-token-flash flash-'+e.type} aria-hidden="true"/>)}
-              </button>
-              <button type="button" className="battle-foe-info" onClick={()=>setInspectedFoe(monster.id)} title={`Прочитать способности: ${monster.name}`} aria-label={`Способности монстра ${monster.name}`}><Info size={13}/></button>
-              {hasAllies&&<StatusBadges entity={combatants.get(monster.id)}/>}
+            if(!allies.length)return seat;
+            return <div key={p.id} className="battle-owner-row" style={summonLayout.seats[index]}>
+              {renderMonster(allies[0]!,index)}{seat}
+              {allies.length===1?<span className="ally-space"/>:allies.slice(1).map(m=>renderMonster(m,index))}
             </div>;
           })}
+
+          {enemies.map(renderMonster)}
 
           {combatants.get('boss')?.alive && <div className="table-boss-core">
             <button type="button" {...targetProps('boss')} onClick={()=>canTarget('boss')?pickTarget('boss'):setInspectedFoe('boss')} title={canTarget('boss')?'Выбрать босса':'Открыть описание босса'} className={'boss-card token-interaction '+(canTarget('boss')?'can-target ':'')}>
@@ -379,8 +397,8 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
         </div>
         {(game.phase==='rest' || game.phase==='finished') && <div className="battle-milestone panel" role="status">
           <h2>{game.phase==='rest' ? `Этаж ${game.floor} пройден!` : game.result?.reason==='six_floors' ? 'Все 6 этажей пройдены!' : game.result?.reason==='last_survivor' ? 'Последний выживший!' : 'Партия окончена'}</h2>
-          <p>{game.phase==='rest' ? (camp?.completed?'Все броски на привале сделаны. Выберите награду; на каждого игрока даётся 60 секунд.':'Каждый игрок сам бросает d6. Восстановление: 2 + результат кубика (не выше максимума HP).') : game.result?.reason==='party_wiped' ? 'Никому не удалось выжить.' : game.result?.winnerIds.includes(playerId) ? 'Вы среди победителей.' : 'Результат зафиксирован на сервере.'}</p>
-          {game.phase==='rest' && camp && !camp.completed && <div className="battle-reward-panel battle-camp-panel">
+          <p>{game.phase==='rest' ? (reward?'Все броски на привале сделаны. Выберите награду; на каждого игрока даётся 60 секунд.':camp?.completed?'Все броски сделаны. Ведущий может перейти к наградам.':'Каждый игрок сам бросает d6. Восстановление: 2 + результат кубика (не выше максимума HP).') : game.result?.reason==='party_wiped' ? 'Никому не удалось выжить.' : game.result?.winnerIds.includes(playerId) ? 'Вы среди победителей.' : 'Результат зафиксирован на сервере.'}</p>
+          {game.phase==='rest' && camp && !reward && <div className="battle-reward-panel battle-camp-panel">
             <div className="battle-reward-current">Бросили кубик: {camp.results.length} из {room.players.length} · {restLeft} сек.</div>
             <div className="battle-camp-results">
               {room.players.map(p=>{
@@ -393,9 +411,9 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
             </div>
             {waitingForCampRoll
               ? <button type="button" className="button button-primary" disabled={!online||busy} onClick={()=>onAction('game:roll-camp',{})}>🎲 Бросить d6 и восстановить здоровье</button>
-              : <small>Ваш бросок принят. Ожидаем остальных участников.</small>}
+              : !camp.completed&&<small>Ваш бросок принят. Ожидаем остальных участников.</small>}
             {mine?.isHost && <button type="button" className="button button-secondary" disabled={!online||busy||restLeft===0} onClick={()=>onAction('game:finish-camp',{})}>К выбору артефактов</button>}
-            <small>При переходе сервер бросит d6 за тех, кто ещё не бросил.</small>
+            {camp.completed?<small>По истечении таймера сервер откроет награды.</small>:<small>При переходе сервер бросит d6 за тех, кто ещё не бросил.</small>}
           </div>}
           {game.phase==='rest' && reward && <div className="battle-reward-panel">
             <div className="battle-reward-current" role="status">{reward.completed?`Все награды выбраны. Следующий этаж через ${restLeft} сек.`:`Сейчас выбирает: ${rewardActor?.nickname ?? 'участник'} · ${left} сек.`}</div>
@@ -422,7 +440,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
               <p>{selectedReward==='faceup'?'Усиление выбранной грани на +1':reward.offers.find(card=>card.id===selectedReward)?.title??'Артефакт'}</p>
               <div className="battle-reward-face-grid">
                 {faces.map((face,index)=><button key={index} type="button" className={'battle-reward-face-tile '+(rewardFaceIndex===index?'selected':'')} disabled={!mayChooseReward||left===0} onClick={()=>setRewardFaceIndex(index)}>
-                  <span>СТОРОНА {index+1}</span><strong>{face.label}</strong>
+                  <span>СТОРОНА {6-index}</span><strong>{face.label}</strong>
                 </button>)}
               </div>
               <div className="battle-reward-second-actions">
@@ -486,7 +504,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           </div>
           {myArtifacts.length>0 && <div className="battle-inventory" aria-label="Полученные артефакты">
             {myArtifacts.map(item=>{const action=game.artifactActions?.[playerId]?.find(a=>a.instanceId===item.instanceId);return <div className={'battle-inventory-item'+(action?' has-relic-action':'')} key={item.instanceId} title={item.description}>
-              <span className="battle-artifact-name">✦ {item.title}{item.faceIndex!==undefined?` · грань ${item.faceIndex+1}`:''}{item.spent?' · использован':''}</span>
+              <span className="battle-artifact-name">✦ {item.title}{item.faceIndex!==undefined?` · грань ${6-item.faceIndex}`:''}</span>
               {action&&!item.spent?<RelicControls choice={action} faces={faces} effects={cleanseable(playerId)}
                 onTarget={()=>setBoardSetup({artifactId:item.instanceId,targetId:'',scatterIds:[],cleanseSelections:{}})}
                 disabled={!online||busy||(item.id!=='artifact-v4-285'&&(!canAct||!!pendingSpell||!!targetSetup))}

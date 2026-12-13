@@ -63,7 +63,7 @@ export type CombatantSnapshot = {
   effects?: StatusEffect[];
 };
 export type StatusEffect = {
-  kind: 'poison' | 'weakness' | 'stun' | 'sleep' | 'paralysis' | 'dodge' | 'regeneration' | 'decay' | 'petrified' | 'immortal' | 'extraTurn' | 'healFaces';
+  kind: 'poison' | 'weakness' | 'stun' | 'sleep' | 'paralysis' | 'dodge' | 'regeneration' | 'decay' | 'petrified' | 'immortal' | 'extraTurn' | 'healFaces' | 'strength';
   amount: number;
   sourceId?: string;
 };
@@ -125,6 +125,7 @@ export type BattleSnapshot = ScatterOptions & {
   events: BattleEvent[];
   missedTurns: Record<string,number>;
   combatants: CombatantSnapshot[];
+  turnSerial?: number;
   diceFaces?: Record<string,DiceFace[]>;
   /** Descriptions from the source monster catalogue. Available to every player. */
   foeInfo?: Record<string,{description:string;floor:number;boss:boolean;currentAction?:string}>;

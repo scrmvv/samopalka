@@ -33,13 +33,17 @@ function sessionToken() {
 // Miniature 12x12 hero portraits. Crisp SVG pixels, no image downloads required.
 const SOCKET = io({ autoConnect: false, reconnection: true });
 
+// Fragments survive redirects which discard the query string.
+function invitation(){
+  return (new URLSearchParams(location.search).get('room')||new URLSearchParams(location.hash.slice(1)).get('room')||'').trim().toUpperCase();
+}
 function App() {
   const [online, setOnline] = useState(false);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [playerId, setPlayerId] = useState('');
   const [nickname, setNickname] = useState(() => storage.get('nickname'));
-  const [tab, setTab] = useState<'create' | 'join'>(() => new URLSearchParams(location.search).get('room') ? 'join' : 'create');
-  const [joinCode, setJoinCode] = useState(() => new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '');
+  const [tab, setTab] = useState<'create' | 'join'>(() => invitation() ? 'join' : 'create');
+  const [joinCode,setJoinCode]=useState(invitation);
   const [newName, setNewName] = useState('Путь проклятых');
   const [newSlots, setNewSlots] = useState(5);
   const [busy, setBusy] = useState(false);
@@ -64,12 +68,13 @@ function App() {
     fetch('/api/network').then(r => r.json()).then((data: NetworkInfo) => { if (active) setNet(data); }).catch(() => {});
     function connected() {
       setOnline(true);
-      const code = storage.get('room');
-      if (code) {
-        const name = storage.get('nickname');
+      const invite=invitation(),code=invite||storage.get('room'),name=storage.get('nickname');
+      if(code&&(!invite||name.trim().length>=2)){
+        setBusy(true);
         void call<SessionResponse>('room:join', { code, nickname: name || 'Игрок', token: sessionToken() }).then(reply => {
           if (!active) return;
-          if (reply.ok) { setRoom(reply.data.room); setPlayerId(reply.data.playerId); }
+          setBusy(false);
+          if(reply.ok)rememberSession(reply.data);
           else {
             storage.remove('room');
             setRoom(null);
@@ -79,7 +84,7 @@ function App() {
         });
       }
     }
-    function disconnected() { setOnline(false); }
+    function disconnected() { setOnline(false);setBusy(false); }
     function received(snapshot: RoomSnapshot) { setRoom(snapshot); }
     function closed() { storage.remove('room'); setRoom(null); setPlayerId(''); setError('Комната закрыта.'); }
     function kicked(reason: string) {
@@ -114,11 +119,11 @@ function App() {
   const isHost = Boolean(me?.isHost);
   const needsConnectionAddress = !radminIp.trim() && !net?.radmin.length && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const inviteUrl = useMemo(() => {
-    const host = radminIp.trim() || net?.radmin[0];
+    const host = radminIp.trim() || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?net?.radmin[0]:undefined);
     const origin = host
       ? `http://${host.replace(/^https?:\/\//, '').replace(/\/$/, '').replace(/:\d+$/, '')}:${net?.port ?? 3000}`
       : location.origin;
-    return room ? `${origin}/?room=${room.code}` : '';
+    return room ? `${origin}/?room=${room.code}#room=${room.code}` : '';
   }, [radminIp, net, room]);
 
   async function act<T>(event: string, data: unknown, onSuccess?: (data: T) => void) {
@@ -190,13 +195,13 @@ function App() {
       <section className="gate panel">
         <div className="panel-top"><span className="overline">ПРИВАЛ ПЕРЕД СПУСКОМ</span><span className="small-symbol">✣</span></div>
         <h2>Войти в подземелье</h2><p className="muted">Назови себя и собирай отряд.</p>
-        <label className="field-label" htmlFor="nick">ВАШЕ ИМЯ</label><input id="nick" autoComplete="nickname" className="text-input" maxLength={20} value={nickname} onChange={e => saveNickname(e.target.value)} placeholder="Например, Странник"/>
+        <label className="field-label" htmlFor="nick">ВАШЕ ИМЯ</label><input id="nick" form={tab==='join'?'join-room':undefined} autoFocus={!!invitation()} autoComplete="nickname" className="text-input" maxLength={20} value={nickname} onChange={e => saveNickname(e.target.value)} placeholder="Например, Странник"/>
         <div className="tab-bar"><button className={tab === 'create' ? 'active' : ''} onClick={() => setTab('create')} type="button"><Plus size={17}/> Создать комнату</button><button className={tab === 'join' ? 'active' : ''} onClick={() => setTab('join')} type="button"><Link2 size={17}/> Войти по коду</button></div>
         {tab === 'create' ? <form onSubmit={createRoom}>
           <label className="field-label" htmlFor="room-title">НАЗВАНИЕ КОМНАТЫ</label><input id="room-title" className="text-input" maxLength={48} minLength={3} value={newName} onChange={e => setNewName(e.target.value)}/>
           <label className="field-label" htmlFor="slots">КОЛИЧЕСТВО ИГРОКОВ</label><div className="select-wrap"><select id="slots" value={newSlots} onChange={e => setNewSlots(Number(e.target.value))}>{[2,3,4,5,6].map(n => <option key={n} value={n}>{n} {n === 2 || n === 3 || n === 4 ? 'игрока' : 'игроков'}</option>)}</select><ChevronDown size={18}/></div>
           <button className="button button-primary full" disabled={!online || busy || nickname.trim().length < 2} type="submit">Создать комнату <ArrowRight size={18}/></button>
-        </form> : <form onSubmit={joinRoom}>
+        </form> : <form id="join-room" onSubmit={joinRoom}>
           <label className="field-label" htmlFor="code">КОД КОМНАТЫ</label><input id="code" className="text-input code-input" maxLength={6} value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="НАПРИМЕР, AB23CD"/>
           <button className="button button-primary full" disabled={!online || busy || nickname.trim().length < 2 || joinCode.length !== 6} type="submit">Войти в комнату <ArrowRight size={18}/></button>
         </form>}

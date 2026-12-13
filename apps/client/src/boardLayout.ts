@@ -187,33 +187,49 @@ export function summonTokenSize(width:number){
     : {hero:{width:112,height:132},monster:{width:108,height:134},boss:{width:148,height:158}};
 }
 
-/** Place allies on the owner's inward rank, then enemies on the next rank.
- * Reserve the complete card instead of just its sprite. If the arena cannot
- * fit everyone, grow vertically rather than placing overlapping targets. */
+/** Reserve two flanking slots per hero even when empty. Enemies are placed
+ * before overflow allies and depend only on the enemy roster and seats. */
 export function summonBoardLayout<T extends {ownerId:string|null;allied?:boolean;behind?:boolean}>(
   monsters:readonly T[], players:readonly string[], width:number, bossAlive=true
 ){
   const w=Math.max(200,width), unit=summonTokenSize(w), gap=8;
-  // Compact on narrow arenas; a taller field is only needed when the roster is dense.
-  let height=Math.max(650,Math.min(780,Math.round(w*.85)));
+  const step=(unit.hero.width+unit.monster.width)/2+gap;
+  const half=step+unit.monster.width/2+gap;
+  const paired=w>=4*half;
+  const reserve=w>=2*half;
+  const pitch=Math.max(unit.hero.height,unit.monster.height)+gap;
+  const rows=paired?Math.floor(players.length/2)+1:players.length;
+  const clockwise=players.map((_,i)=>i).sort((a,b)=>Math.min(a,players.length-a)-Math.min(b,players.length-b)||a-b);
+  let height=Math.max(650,Math.min(780,Math.round(w*.85)),Math.ceil(rows/2)*2*pitch+unit.boss.height+gap*4);
   for(;;height+=120){
     const size={width:w,height}, center={x:w/2,y:height/2};
     const seats=players.map((_,i)=>{
-      const p=radialPosition(i,players.length,PLAYER_RING_RADIUS);
-      return {x:Math.max(unit.hero.width/2+gap,Math.min(w-unit.hero.width/2-gap,parseFloat(p.left)*w/100)),y:parseFloat(p.top)*height/100,...unit.hero};
+      const row=paired?Math.min(i,players.length-i):clockwise.indexOf(i);
+      const middle=i===0||2*i===players.length;
+      const edge=reserve?half:unit.hero.width/2+gap;
+      const x=middle||!reserve?w/2:i<=players.length/2?w-edge:edge;
+      const top=row<rows/2;
+      const y=top?(row+.5)*pitch+gap:height-(rows-row-.5)*pitch-gap;
+      return {x,y,...unit.hero};
     });
     const occupied:Rect[]=[...seats];
     if(bossAlive)occupied.push({...center,...unit.boss});
     const result:Point[]=Array(monsters.length);
-    // Allies have first choice of space in front of their own hero.
-    const order=monsters.map((_,i)=>i).sort((a,b)=>Number(!!monsters[b]?.allied)-Number(!!monsters[a]?.allied)||Number(!!monsters[a]?.behind)-Number(!!monsters[b]?.behind)||a-b);
+    if(reserve)seats.forEach((seat,index)=>{
+      const allies=monsters.flatMap((m,i)=>m.allied&&m.ownerId===players[index]?[i]:[]);
+      for(const [slot,side] of [-1,1].entries()){
+        const point={x:seat.x+side*step,y:seat.y};
+        occupied.push({...point,...unit.monster});
+        if(allies[slot]!==undefined)result[allies[slot]!]=point;
+      }
+    });
+    const order=monsters.map((_,i)=>i).filter(i=>!result[i]).sort((a,b)=>Number(!!monsters[a]?.allied)-Number(!!monsters[b]?.allied)||Number(!!monsters[a]?.behind)-Number(!!monsters[b]?.behind)||a-b);
     let failed=false;
     for(const i of order){
       const m=monsters[i]!,owner=seats[players.indexOf(m.ownerId??'')]??seats[0]??{...center,...unit.hero};
       const dx=center.x-owner.x,dy=center.y-owner.y,len=Math.max(1,Math.hypot(dx,dy));
       const ux=dx/len,uy=dy/len;
-      const allies=monsters.filter(a=>a.ownerId===m.ownerId&&a.allied);
-      const fraction=m.allied ? .32 : allies.length ? .70 : m.behind ? .63 : .48;
+      const fraction=m.allied ? 0 : m.behind ? .63 : .48;
       const sameRank=monsters.filter(a=>a.ownerId===m.ownerId&&!!a.allied===!!m.allied&&!!a.behind===!!m.behind);
       const offset=(sameRank.indexOf(m)-(sameRank.length-1)/2)*(unit.monster.width+gap);
       const anchor={x:owner.x+dx*fraction-uy*offset,y:owner.y+dy*fraction+ux*offset};
@@ -224,7 +240,7 @@ export function summonBoardLayout<T extends {ownerId:string|null;allied?:boolean
         if(occupied.some(r=>overlapPenalty(rect,r,gap)>0))return;
         const forward=(x-owner.x)*ux+(y-owner.y)*uy;
         // Never place a creature behind its owner unless there is no other room.
-        const score=(x-anchor.x)**2+(y-anchor.y)**2+(forward<0?1e6:0);
+        const score=(x-anchor.x)**2+(y-anchor.y)**2+(m.allied?(y===owner.y?0:1e7):forward<0?1e6:0);
         if(score<bestScore){bestScore=score;best={x,y};}
       };
       candidate(anchor.x,anchor.y);

@@ -21,6 +21,17 @@ function camp(beforeRest?:(battle:BattleSession)=>void){
   return {battle,intern,advance(ms:number){clock+=ms;return battle.tick(()=>true,id=>id);},now(){return clock;}};
 }
 
+test('§16 last roll leaves the results visible with a fresh fallback deadline',()=>{
+  const {battle,advance}=camp();
+  battle.rollCamp('a');advance(59000);battle.rollCamp('b');
+  const results=battle.snapshot().campRest!.results;
+  assert.equal(results.length,2);
+  assert.throws(()=>battle.continueFloor());
+  advance(59999);assert.equal(battle.snapshot().rewardDraft,null);
+  advance(1);assert.equal(battle.snapshot().rewardDraft!.offers.length,4);
+  assert.deepEqual(battle.snapshot().campRest!.results,results);
+});
+
 test('3.4.2: personal d6 roll heals 2+die, one roll per participant, no auto heal',()=>{
   const {battle,intern}=camp();
   assert.equal(intern.combatants.get('a')!.hp,1);
@@ -37,6 +48,8 @@ test('3.4.2: personal d6 roll heals 2+die, one roll per participant, no auto hea
   battle.rollCamp('b');
   assert.equal(intern.combatants.get('b')!.hp,9);
   assert.equal(battle.snapshot().campRest?.completed,true);
+  // §16 The host now confirms after the last roll.
+  assert.equal(battle.snapshot().rewardDraft,null);battle.finishCamp();
   assert.equal(battle.snapshot().rewardDraft?.offers.length,4);
   assert.equal(battle.snapshot().deadlineAt,61_000);
   assert.throws(()=>battle.rollCamp('b'),/уже сделан|недоступен/);
@@ -58,7 +71,7 @@ test('3.4.2: camp healing is capped and dead heroes revive on their own roll',()
 
 test('3.4.2: reward 60-second timeout does not replace a dice face',()=>{
   const {battle,advance,intern}=camp();
-  battle.rollCamp('a');battle.rollCamp('b');
+  battle.rollCamp('a');battle.rollCamp('b');battle.finishCamp();
   const initial=battle.snapshot();
   const picker=initial.rewardDraft!.playerId!;
   const before=initial.diceFaces![picker]!.map(f=>f.label);
@@ -82,7 +95,7 @@ test('3.4.2: reward 60-second timeout does not replace a dice face',()=>{
 
 test('3.4.2: stale reward action cannot beat server timer',()=>{
   const {battle,advance}=camp();
-  battle.rollCamp('a');battle.rollCamp('b');
+  battle.rollCamp('a');battle.rollCamp('b');battle.finishCamp();
   const picker=battle.snapshot().rewardDraft!.playerId!;
   advance(60_000); // tick auto-claims already
   assert.throws(()=>battle.claimReward(picker,'maxhp'),/другой игрок/);
@@ -93,7 +106,7 @@ test('3.4.2: face artifact requires an explicit 0..5 selection and retains other
     b.debugSetFace({playerId:'a',index:0,word:'strike',value:9});
     b.debugSetFace({playerId:'a',index:1,word:'shield',value:7});
   });
-  battle.rollCamp('a');battle.rollCamp('b');
+  battle.rollCamp('a');battle.rollCamp('b');battle.finishCamp();
   const card=ARTIFACTS.find(a=>a.tier===1 && a.kind==='face')!;
   assert.ok(card);
   intern.rewardOffers=[card];
@@ -123,7 +136,7 @@ test('3.4.2: personal rest roll is authorized by the room socket identity',()=>{
   mgr.rollCamp('g');
   assert.ok(mgr.snapshot(code)?.game?.campRest?.results.some(x=>x.playerId!==playerId));
   assert.throws(()=>mgr.rollCamp('g'),/уже сделан/);
-  mgr.rollCamp('h');
+  mgr.rollCamp('h');mgr.finishCamp('h');
   assert.equal(mgr.snapshot(code)?.game?.rewardDraft?.offers.length,4);
 });
 

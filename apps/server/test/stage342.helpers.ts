@@ -14,4 +14,5 @@ export function legacyDiceForCombatFixtures(session:BattleSession, players:{id:s
 export function rollAllAtCamp(session:BattleSession){
   const pending=session.snapshot().campRest?.pendingPlayerIds??[];
   for(const id of pending)session.rollCamp(id);
+  if(!session.snapshot().rewardDraft)session.finishCamp(); // §16
 }

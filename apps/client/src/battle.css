@@ -1236,6 +1236,16 @@
 .table-board.with-allies .token-interaction.can-target {outline:2px dashed #f0c779;outline-offset:0}
 .table-board.with-allies .table-monster.summon-active .table-monster-card {outline:2px solid #e6c77e;outline-offset:0}
 .table-board.with-allies .table-monster:has(> .can-target) > .combat-effect-pills {pointer-events:none}
+.battle-owner-row {
+  position:absolute; z-index:3; display:flex; align-items:center; gap:8px;
+  width:calc(var(--summon-hero-w) + 2 * var(--summon-foe-w) + 24px);
+  max-width:100%; padding:4px; box-sizing:border-box; overflow-x:auto; scrollbar-width:thin;
+}
+.battle-owner-row > .table-seat,.battle-owner-row > .table-monster,.battle-owner-row > .ally-space {
+  position:relative; inset:auto; transform:none; flex:0 0 var(--summon-foe-w);
+}
+.battle-owner-row > .table-seat {flex-basis:var(--summon-hero-w)}
+.table-board.with-allies .battle-token-flash.flash-strike {inset:0;z-index:8}
 /* Target selection is an overlay. It never changes seat or monster geometry. */
 .table-board .token-interaction[data-picked],
 .table-board.with-allies .token-interaction[data-picked] {

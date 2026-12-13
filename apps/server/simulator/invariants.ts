@@ -47,7 +47,7 @@ export const invariants: Record<string, Invariant> = {
     if(state.phase==='rest'){
       if(!state.campRest)issues.push('Rest without camp roll state');
       if(state.campRest?.completed===false && state.rewardDraft)issues.push('Artifact draft opened before all camp rolls');
-      if(state.campRest?.completed && !state.rewardDraft)issues.push('Camp completed without artifact draft');
+      if(state.campRest?.completed && !state.rewardDraft && state.restTransitionDeadlineAt==null)issues.push('Camp results without transition deadline');
       if(state.rewardDraft){
         if(state.rewardDraft.playerId && !state.combatants.some(c=>c.id===state.rewardDraft!.playerId && c.kind==='hero'))issues.push('Reward picker is not a hero');
         if(!state.rewardDraft.completed && state.rewardDraft.offers.length!==4)issues.push(`Expected 4 artifact offers, got ${state.rewardDraft.offers.length}`);

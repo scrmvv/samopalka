@@ -23,7 +23,7 @@ const STAT_FIELDS = [
 const EFFECTS = [
   {id:'poison',label:'Яд'}, {id:'weakness',label:'Слабость'}, {id:'stun',label:'Оглушение'},
   {id:'sleep',label:'Сон'}, {id:'paralysis',label:'Паралич'},
-  {id:'dodge',label:'Уворот'}, {id:'regeneration',label:'Регенерация'}
+  {id:'dodge',label:'Уворот'}, {id:'regeneration',label:'Регенерация'}, {id:'strength',label:'Усиление'}
 ];
 
 /** Local testing controls; every mutation is validated on the server for the room host. */
@@ -96,7 +96,7 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
             {heroes.map(h=><option key={h.id} value={h.id}>{room.players.find(p=>p.id===h.id)?.nickname??h.name} — {h.name}</option>)}
           </select>
           <div className="battle-debug-row" style={{marginTop:9}}>
-            <div><label htmlFor="db-side">Сторона</label><select id="db-side" value={faceIndex} onChange={e=>setFaceIndex(e.target.value)}>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n+1}</option>)}</select></div>
+            <div><label htmlFor="db-side">Сторона</label><select id="db-side" value={faceIndex} onChange={e=>setFaceIndex(e.target.value)}>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{6-n}</option>)}</select></div>
             <div><label htmlFor="db-word">Слово</label><select id="db-word" value={word} onChange={e=>setWord(e.target.value)}>{WORDS.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></div>
             <div><label htmlFor="db-wordval">Сила</label><input id="db-wordval" type="number" min={word==='empty'?0:1} max="20" value={faceValue} onChange={e=>setFaceValue(e.target.value)}/></div>
           </div>
@@ -181,7 +181,7 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
           {needsArtifactSide && <>
             <label htmlFor="db-artifact-side" style={{marginTop:9}}>Грань для замены или улучшения</label>
             <select id="db-artifact-side" value={artifactSide} onChange={e=>setArtifactSide(e.target.value)}>
-              {artifactFaces.map((face,i)=><option key={i} value={i}>Сторона {i+1}: {face.label}</option>)}
+              {artifactFaces.map((face,i)=><option key={i} value={i}>Сторона {6-i}: {face.label}</option>)}
             </select>
           </>}
           <button className="battle-debug-submit" disabled={!canGrant||!artifactHero||!selectedArtifact||needsArtifactSide&&artifactFaces.length!==6}
@@ -192,8 +192,8 @@ export function DebugPanel({room, playerId, busy, onAction, onClose}: Props) {
           <h3>КОНТРОЛЬ БРОСКА</h3>
           <p className="battle-debug-subnote">Текущий ход: {room.players.find(p=>p.id===game.activePlayerId)?.nickname??'нет'} · {game.phase}</p>
           <div className="battle-debug-row">
-            <div><label htmlFor="db-roll-a">Кубик 1</label><select id="db-roll-a" value={rollFirst} onChange={e=>setRollFirst(e.target.value)}>{[1,2,3,4,5,6].map(n=><option key={n}>{n}</option>)}</select></div>
-            <div><label htmlFor="db-roll-b">Кубик 2</label><select id="db-roll-b" value={rollSecond} onChange={e=>setRollSecond(e.target.value)}>{[1,2,3,4,5,6].map(n=><option key={n}>{n}</option>)}</select></div>
+            <div><label htmlFor="db-roll-a">Кубик 1</label><select id="db-roll-a" value={rollFirst} onChange={e=>setRollFirst(e.target.value)}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{7-n}</option>)}</select></div>
+            <div><label htmlFor="db-roll-b">Кубик 2</label><select id="db-roll-b" value={rollSecond} onChange={e=>setRollSecond(e.target.value)}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{7-n}</option>)}</select></div>
           </div>
           <button className="battle-debug-submit" disabled={!canSubmit||game.phase!=='roll'} onClick={()=>{onAction('debug:roll',{first:Number(rollFirst),second:Number(rollSecond)});onClose();}}>Выдать результаты броска</button>
         </div>

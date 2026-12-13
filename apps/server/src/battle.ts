@@ -5,7 +5,7 @@ import { type FoeDefinition } from './foes.js';
 import { defaultBalance, effectiveFoes, heroFaces, type Balance } from './balance.js';
 import { effectiveArtifacts, effectiveSpells, type BalancedSpell } from './balanceContent.js';
 import type { SpellDefinition, SpellPart } from './spells.js';
-import { facePower, hasSelectedWord, massRecipients } from './faceWords.js';
+import { dynamicBonuses, facePower, hasSelectedWord, massRecipients } from './faceWords.js';
 import { printedFoeAction, statusValue, addEffect, clearEffect, consumeEffect, armorFor, hasFoeTrait } from './effectRules.js';
 
 export class BattleError extends Error {}
@@ -441,10 +441,10 @@ export class BattleSession {
   private cleanseable(entity:CombatantSnapshot){
     const labels:Record<string,string>={poison:'Яд',weakness:'Слабость',stun:'Оглушение',sleep:'Сон',paralysis:'Паралич',decay:'Гниение'};
     const ordinary=(entity.effects??[]).filter(e=>Object.hasOwn(labels,e.kind)&&e.amount>0).map(e=>({kind:String(e.kind),label:labels[e.kind]!,amount:e.amount}));
-    const decay=[...(this.decayedFaces.get(entity.id)??[])].filter(([,n])=>n>0).map(([idx])=>({kind:`decay:${idx}`,label:`Гниение · грань ${idx+1}`,amount:1}));
+    const decay=[...(this.decayedFaces.get(entity.id)??[])].filter(([,n])=>n>0).map(([idx])=>({kind:`decay:${idx}`,label:`Гниение · грань ${6-idx}`,amount:1}));
     const foe=this.foeDefinitions.get(entity.id);
     if(entity.kind!=='hero'&&foe&&printedFoeAction(foe).decay&&(this.foeFaceChanges.get(entity.id)??0)<0)decay.push({kind:'decay:foe',label:'Гниение · сторона монстра',amount:1});
-    const recharge=[...(this.rechargeFaces.get(entity.id)??[])].map(([idx])=>({kind:`recharge:${idx}`,label:`Перезарядка · грань ${idx+1}`,amount:1}));
+    const recharge=[...(this.rechargeFaces.get(entity.id)??[])].map(([idx])=>({kind:`recharge:${idx}`,label:`Перезарядка · грань ${6-idx}`,amount:1}));
     return [...ordinary,...decay,...recharge];
   }
   private cleanseMap(raw:unknown,recipients:readonly CombatantSnapshot[]):Record<string,unknown>{
@@ -560,18 +560,28 @@ export class BattleSession {
         :{scatterCandidates:{}};
     return {
       floor:this.floor,round:this.round,activePlayerId:this.activePlayer(),phase:this.phase,
+      turnSerial:this.heroTurnSerial.get(this.activePlayer()??'')??0,
       bossRollPlayerId:null,canEscape:this.canEscape(),activeSummonId:this.phase==='summon'?this.activeSummonId:null,
       deadlineAt:this.deadlineAt,serverTime:this.now(),rolls:this.dice?[...this.dice]:null,
       events:[...this.events],missedTurns:Object.fromEntries(this.consecutiveMisses),
       combatants:[...this.combatants.values()].map(c=>({
         ...c,effects:[...(c.effects?.filter(e=>e.kind!=='dodge').map(e=>({...e}))??[]),
+          ...((this.spellStrength.get(c.id)??0)>0?[{kind:'strength' as const,amount:this.spellStrength.get(c.id)!}]:[]),
           ...(statusValue(c,'dodge')+this.timedAmount(this.spellDodges,c.id)>0?[{kind:'dodge' as const,amount:statusValue(c,'dodge')+this.timedAmount(this.spellDodges,c.id)}]:[]),
           ...(this.timedAmount(this.immortalCharges,c.id)>0||this.faceImmortal.has(c.id)?[{kind:'immortal' as const,amount:1}]:[]),
           ...((this.remainingExtraTurns.get(c.id)??0)>0?[{kind:'extraTurn' as const,amount:this.remainingExtraTurns.get(c.id)!}]:[]),
           ...((this.healingFaces.get(c.id)??0)>0?[{kind:'healFaces' as const,amount:this.healingFaces.get(c.id)!}]:[]),
           ...(c.kind==='hero'&&(this.petrifiedFaces.get(c.id)?.size??0)>0?[{kind:'petrified' as const,amount:1}]:[])]
       })),
-      diceFaces:Object.fromEntries(this.playerIds.filter(id=>this.heroes.has(id)).map(id=>[id,this.computedFaces(id)])),
+      diceFaces:Object.fromEntries(this.playerIds.filter(id=>this.heroes.has(id)).map(id=>{
+        const table=[...this.combatants.values()];
+        return [id,this.computedFaces(id).map(face=>{
+          const bonuses=dynamicBonuses(face.words??[],this.actor(id)!,table);
+          if(!bonuses.length)return face;
+          const detail=bonuses.map(b=>b.name+' +'+b.amount).join(', ');
+          return {...face,label:face.label+' · '+detail,note:(face.note??face.label)+' · '+detail};
+        })];
+      })),
       foeInfo:Object.fromEntries([...this.foeDefinitions].map(([id,def])=>{
         const action=printedFoeAction(def);
         const absorption=this.absorptionBonus(def);
@@ -588,7 +598,7 @@ export class BattleSession {
           : def.description;
         return [id,{description,floor:def.floor,boss:def.boss,...(currentAction?{currentAction}:{})}];
       })),
-      rewardDraft:this.phase==='rest'&&this.campPending.size===0?this.rewardDraft():null,
+      rewardDraft:this.phase==='rest'&&this.campStartedRewards?this.rewardDraft():null,
       restTransitionDeadlineAt:this.phase==='rest'?this.restTransitionDeadlineAt:null,
       campRest:this.phase==='rest'?{
         pendingPlayerIds:this.playerIds.filter(id=>this.campPending.has(id)),
@@ -648,12 +658,13 @@ export class BattleSession {
     this.campPending.delete(playerId);
     this.campRolls.set(playerId,{die:roll,healed,hp:hero.hp,maxHp:hero.maxHp});
     this.log(`${hero.name}: бросок на привале ${roll}; лечение 2 + ${roll}, восстановлено ${healed} HP → ${hero.hp}/${hero.maxHp}.`,'action',{type:'heal',targetId:playerId});
-    if(this.campPending.size===0)this.beginRewardDraft();
+    if(this.campPending.size===0)this.restTransitionDeadlineAt=this.now()+this.rewardDurationMs;
   }
   /** The host may finish the healing screen; missing players receive a normal server d6. */
   finishCamp(){
-    if(this.phase!=='rest'||this.campStartedRewards||!this.campPending.size)throw new BattleError('Броски на привале уже завершены или недоступны.');
+    if(this.phase!=='rest'||this.campStartedRewards)throw new BattleError('Броски на привале уже завершены или недоступны.');
     for(const id of [...this.campPending])this.rollCamp(id);
+    this.beginRewardDraft();
   }
   private beginRewardDraft(){
     if(this.campStartedRewards)return;
@@ -682,7 +693,7 @@ export class BattleSession {
       const idx=Number(faceIndex);
       const bonuses=this.faceBonuses.get(playerId)??new Map<number,number>();
       bonuses.set(idx,(bonuses.get(idx)??0)+1);this.faceBonuses.set(playerId,bonuses);
-      this.log(`${hero.name} отказывается от артефакта и улучшает грань ${idx+1} на +1.`, 'action');
+      this.log(`${hero.name} отказывается от артефакта и улучшает грань ${6-idx} на +1.`, 'action');
     }else{
       if(typeof choice!=='string')throw new BattleError('Выберите награду.');
       const index=this.rewardOffers.findIndex(a=>a.id===choice);
@@ -692,7 +703,7 @@ export class BattleSession {
       if(requiresFace&&!validIndex)throw new BattleError('Выберите грань кубика для артефакта.');
       this.applyArtifact(playerId,card,faceIndex);
       this.rewardOffers.splice(index,1);
-      this.log(`${hero.name} получает артефакт «${card.title}»${requiresFace?` для грани ${Number(faceIndex)+1}`:''}.`, 'action');
+      this.log(`${hero.name} получает артефакт «${card.title}»${requiresFace?` для грани ${6-Number(faceIndex)}`:''}.`, 'action');
     }
     this.rewardChosen.push(playerId);
     this.rewardQueue.shift();
@@ -755,7 +766,7 @@ export class BattleSession {
     if(!card)throw new BattleError('Артефакт не найден в поддерживаемом каталоге.');
     const item=this.applyArtifact(data.playerId,card,data.faceIndex);
     const hero=this.actor(data.playerId)!;
-    this.log(`[ТЕСТ] ${hero.name} получает «${item.title}»${item.faceIndex===undefined?'':` для грани ${item.faceIndex+1}`}.`,'system');
+    this.log(`[ТЕСТ] ${hero.name} получает «${item.title}»${item.faceIndex===undefined?'':` для грани ${6-item.faceIndex}`}.`,'system');
   }
 
   private passive(id:string,artifactId:string):boolean {
@@ -1061,7 +1072,7 @@ export class BattleSession {
       }
       if(row===139){
         const roll=this.die();if(!Number.isInteger(roll)||roll<1||roll>6)throw new BattleError('Ошибка броска кубика.');
-        this.thirdRollUsed.add(playerId);const n=roll;this.log(`${hero.name}: третий бросок ${n}, обязательное применение.`,'dice');this.forceFace(playerId,n-1,true);return;
+        this.thirdRollUsed.add(playerId);const n=roll;this.log(`${hero.name}: третий бросок ${7-n}, обязательное применение.`,'dice');this.forceFace(playerId,n-1,true);return;
       }
       if(row===213){item.spent=true;this.log(`${hero.name}: артефакт заменяет бросок выбором грани.`,'action');this.forceFace(playerId,Number(data.faceIndex),false);return;}
       if(row===145||row===278){this.summonAlly(playerId,row===145?1:3);item.spent=true;return;}
@@ -1149,7 +1160,7 @@ export class BattleSession {
     this.deathBoundOriginal.get(data.playerId)?.delete(Number(data.index));
     this.decayedFaces.get(data.playerId)?.delete(Number(data.index));
     this.grownFaces.get(data.playerId)?.delete(Number(data.index));this.rechargeFaces.get(data.playerId)?.delete(Number(data.index));
-    this.log(`[ТЕСТ] Грань ${Number(data.index)+1} изменена: ${def.label}.`,'system');
+    this.log(`[ТЕСТ] Грань ${6-Number(data.index)} изменена: ${def.label}.`,'system');
   }
   debugApplyStatus(input:unknown){
     this.debugActiveBattle();
@@ -1157,13 +1168,16 @@ export class BattleSession {
     const data=input as Record<string,unknown>;
     const entity=this.debugCombatant(data.id);
     if(!entity.alive)throw new BattleError('Нельзя накладывать эффект на погибшего персонажа.');
-    const kinds=['poison','weakness','stun','sleep','paralysis','dodge','regeneration','decay'];
+    const kinds=['poison','weakness','stun','sleep','paralysis','dodge','regeneration','decay','strength'];
     if(typeof data.kind!=='string'||!kinds.includes(data.kind))throw new BattleError('Неизвестное состояние.');
     if(data.mode!=='add'&&data.mode!=='clear')throw new BattleError('Укажите действие с эффектом.');
     if(data.mode==='add'&&(!Number.isInteger(data.amount)||Number(data.amount)<1||Number(data.amount)>500))
       throw new BattleError('Сила эффекта: от 1 до 500.');
     const kind=data.kind as Parameters<typeof addEffect>[1];
-    if(kind==='decay'){
+    if(kind==='strength'){
+      if(data.mode==='clear')this.spellStrength.delete(entity.id);
+      else this.addFaceStrength(entity,Number(data.amount));
+    } else if(kind==='decay'){
       // Debug-only: select a face explicitly; legacy debug requests default to face 1.
       if(entity.kind!=='hero')throw new BattleError('Гниение грани задаётся только героям.');
       const index=typeof data.faceIndex==='number'?data.faceIndex:0;
@@ -1184,7 +1198,7 @@ export class BattleSession {
       throw new BattleError('Значения кубиков: от 1 до 6.');
     this.dice=this.rollOptions(this.activePlayer()!,[Number(data.first),Number(data.second)]);
     this.phase='choose';
-    this.log(`[ТЕСТ] Выданы результаты: ${this.dice.join(', ')}.`,'dice');
+    this.log(`[ТЕСТ] Выданы результаты: ${this.dice.map(n=>7-n).join(', ')}.`,'dice');
     this.startRolledFaces(this.activePlayer()!,this.shown(this.actor(this.activePlayer()!)!));
   }
   debugReplaceFoe(input:unknown){
@@ -1217,7 +1231,7 @@ export class BattleSession {
     this.assertActive(id);
     if(this.phase!=='roll')throw new BattleError('Кубики уже брошены. Выберите результат.');
     this.dice=this.rollOptions(id);this.phase='choose';
-    this.log(`${name} бросает кубики: ${this.dice.join(', ')}.`,'dice');
+    this.log(`${name} бросает кубики: ${this.dice.map(n=>7-n).join(', ')}.`,'dice');
     this.startRolledFaces(id,name);
   }
   private startRolledFaces(id:string,name:string){
@@ -1237,7 +1251,7 @@ export class BattleSession {
     const face=this.computedFaces(id)[idx];
     if(!face?.words||face.blocked)return this.nextFinte(id,name);
     this.finteInProgress=true;
-    this.log(`${name}: Финт — дополнительное применение грани ${idx+1}.`,'action');
+    this.log(`${name}: Финт — дополнительное применение грани ${6-idx}.`,'action');
     this.beginWordFace(id,{kind:face.kind,value:face.value,label:face.label,faceIndex:idx,words:[...face.words],automatic:'finte'},name);
   }
   private beginWordFace(id:string,action:PendingAction,name:string){
@@ -1258,7 +1272,7 @@ export class BattleSession {
     const face=this.computedFaces(id)[faceIndex];
     if(!face)throw new BattleError('У героя отсутствует выбранная грань.');
     if(face.blocked)throw new BattleError('Эта грань на перезарядке. Выберите другой кубик.');
-    this.log(`${name} выбирает «${face.label}» (грань ${faceIndex+1}).`,'action');
+    this.log(`${name} выбирает «${face.label}» (грань ${6-faceIndex}).`,'action');
     this.pendingAction={kind:face.kind,value:face.value,label:face.label,faceIndex,...(this.forcedCubeAction?{automatic:'forced' as const}:{}),...(face.words?{words:[...face.words]}:{})};
     if(face.words){this.beginWordFace(id,this.pendingAction,name);return;}
     if(face.kind==='special'){
@@ -1400,7 +1414,7 @@ export class BattleSession {
         let faces=this.petrifiedFaces.get(hero.id);
         if(!faces){faces=new Set();this.petrifiedFaces.set(hero.id,faces);}
         faces.add(options.faceIndex);
-        this.log(`Горгона обращает в камень грань ${options.faceIndex+1} героя «${hero.name}».`,'system');
+        this.log(`Горгона обращает в камень грань ${6-options.faceIndex} героя «${hero.name}».`,'system');
       }
     }
     if(!target.alive){
@@ -1771,7 +1785,7 @@ export class BattleSession {
         map.set(idx,(map.get(idx)??0)+this.effect(decay?'decay':'growth','step'));
         if(decay)this.decayedFaces.set(id,map);else this.grownFaces.set(id,map);
         const after=this.computedFaces(id)[idx]!.value;
-        this.log(`${source.name}: «${decay?'Гниение':'Рост'}» меняет грань ${idx+1} после применения (${before} → ${after}).`,'system');
+        this.log(`${source.name}: «${decay?'Гниение':'Рост'}» меняет грань ${6-idx} после применения (${before} → ${after}).`,'system');
       }
     }
   }
@@ -1818,7 +1832,7 @@ export class BattleSession {
     if(this.phase!=='rest')throw new BattleError('Следующий этаж пока недоступен.');
     if(this.floor>=6)throw new BattleError('Шестой этаж уже пройден.');
     if(this.campPending.size>0)throw new BattleError('Сначала все игроки должны бросить кубик на привале.');
-    if(this.rewardQueue.length)throw new BattleError('Сначала все игроки должны выбрать награду на привале.');
+    if(!this.campStartedRewards||this.rewardQueue.length)throw new BattleError('Сначала все игроки должны выбрать награду на привале.');
     this.floor++;
     this.restTransitionDeadlineAt=null;
     this.rewardOffers=[];this.rewardDeck=[];this.rewardChosen=[];this.campPending.clear();this.campRolls.clear();
@@ -1832,6 +1846,7 @@ export class BattleSession {
     if(this.phase==='rest'){
       if(this.restTransitionDeadlineAt!==null&&this.now()>=this.restTransitionDeadlineAt){
         if(this.campPending.size>0){this.log('Время бросков на привале истекло: сервер бросает за оставшихся.','timeout');this.finishCamp();}
+        else if(!this.campStartedRewards)this.finishCamp();
         else if(this.campStartedRewards&&!this.rewardQueue.length){this.log('Время перехода истекло: следующий этаж.','timeout');this.continueFloor();}
         return [];
       }
@@ -1923,7 +1938,7 @@ export class BattleSession {
     if(idx<this.activeIndex)this.activeIndex--;
     if(this.activeIndex>=this.playerIds.length)this.activeIndex=0;
     if(this.phase==='rest'){
-      if(!this.campStartedRewards && this.campPending.size===0)this.beginRewardDraft();
+      if(!this.campStartedRewards && this.campPending.size===0)this.restTransitionDeadlineAt=this.now()+this.rewardDurationMs;
       else if(this.campStartedRewards && this.rewardQueue.length===0){this.rewardOffers=[];this.deadlineAt=null;this.restTransitionDeadlineAt??=this.now()+this.rewardDurationMs;}
       else if(this.campStartedRewards && this.rewardQueue.length>0)this.deadlineAt=this.now()+this.rewardDurationMs;
       return;

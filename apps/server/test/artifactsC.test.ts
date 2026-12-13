@@ -13,6 +13,31 @@ const grant=(g:BattleSession,row:number)=>g.debugGrantArtifact({playerId:'a',art
 function choose(g:BattleSession,row:number){grant(g,row);g.roll('a','a');g.choose('a',0,'a');}
 function pick(g:BattleSession,id:string){assert.ok(g.snapshot().availableTargetIds.includes(id));g.target('a',id,'a');}
 const action=(value:number,...words:string[]):PendingAction=>({kind:'strike',value,label:'',words});
+test('§6/7/19 displayed side six keeps index zero, turn serial and strength survive snapshots',()=>{
+ const g=game(),start=g.snapshot(),base=start.diceFaces!.a![0]!.value;
+ const status=(mode:string)=>g.debugApplyStatus({id:'a',kind:'strength',amount:3,mode});
+ status('add');
+ assert.ok(g.snapshot().combatants.find(c=>c.id==='a')!.effects?.some(e=>e.kind==='strength'&&e.amount===3));
+ assert.equal(g.snapshot().diceFaces!.a![0]!.value,base+3);
+ status('clear');assert.equal(g.snapshot().diceFaces!.a![0]!.value,base);
+ grant(g,352);assert.deepEqual(g.snapshot().rolls,null);
+ g.roll('a','A');const state=g.snapshot();
+ assert.equal(state.turnSerial,start.turnSerial);assert.ok(state.turnSerial);
+ assert.deepEqual(state.rolls,[1,1]);assert.match(state.events.at(-1)!.text,/6, 6/);
+ assert.equal(state.diceFaces!.a![0]!.value,6);
+});
+
+test('§20 live modifiers update snapshot descriptions without changing base power',()=>{
+ for(const [row,label] of [[47,'Скорбь'],[66,'Энергия'],[87,'Кровожадность']] as const){
+   const g=game(),a=actor(g),b=actor(g,'b');grant(g,row);a.mana=0;
+   const face=()=>g.snapshot().diceFaces!.a![0]!;
+   const original=face().value;
+   if(row===47){b.hp=0;b.alive=false;}else if(row===66)a.mana=1;else b.hp--;
+   assert.ok(face().note?.includes(label+' +1'));assert.equal(face().value,original);
+   assert.equal(facePower(face(),a,b,[...entities(g).values()]),original+1);
+ }
+});
+
 test('C1: modifier thresholds, pre-action values, all living wounded and deceased hero count',()=>{
  const g=game(),a=actor(g),b=actor(g,'b'),c=actor(g,'c');a.maxHp=10;a.hp=4;a.shield=3;a.mana=2;b.maxHp=10;b.hp=10;c.alive=false;c.hp=0;const table=[a,b,c];
  assert.equal(facePower(action(2,'сталь','упреждение'),a,b,table),10);

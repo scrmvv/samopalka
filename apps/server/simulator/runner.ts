@@ -108,6 +108,7 @@ export function simulate(options: SimulationOptions): SimulationResult {
             battle.rollCamp(player);action=`campRoll:${player}`;break;
           }
           const reward=state.rewardDraft;
+          if(!reward){battle.finishCamp();action='finishCamp';break;}
           if(reward?.playerId){
             // Select a real catalog artifact, mostly face replacements; test gear across floors.
             const offer=reward.offers[botRng.index(reward.offers.length)];

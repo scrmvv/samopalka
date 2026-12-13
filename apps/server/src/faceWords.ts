@@ -1,14 +1,20 @@
 import type { CombatantSnapshot, PendingAction } from '@samopalka/shared';
 
+export function dynamicBonuses(words:readonly string[],actor:CombatantSnapshot,table:readonly CombatantSnapshot[]){
+  const bonuses:{name:string;amount:number}[]=[];
+  if(words.includes('энергия'))bonuses.push({name:'Энергия',amount:actor.mana});
+  if(words.includes('скорбь'))bonuses.push({name:'Скорбь',amount:table.filter(c=>c.kind==='hero'&&!c.alive).length});
+  if(words.includes('кровожадность'))bonuses.push({name:'Кровожадность',amount:table.filter(c=>c.alive&&c.hp<c.maxHp).length});
+  return bonuses;
+}
+
 /** Numeric modifiers for structured Artifacts C faces. Values are computed once
  * from the pre-action state, not after applying healing, shields or mana. */
 export function facePower(action:PendingAction, actor:CombatantSnapshot, target:CombatantSnapshot, table:readonly CombatantSnapshot[]):number {
   const words=new Set(action.words??[]);
   let value=action.value;
   if(words.has('сталь'))value+=actor.shield;
-  if(words.has('энергия'))value+=actor.mana;
-  if(words.has('скорбь'))value+=table.filter(c=>c.kind==='hero'&&!c.alive).length;
-  if(words.has('кровожадность'))value+=table.filter(c=>c.alive&&c.hp<c.maxHp).length;
+  for(const bonus of dynamicBonuses(action.words??[],actor,table))value+=bonus.amount;
   if(words.has('издыхание')&&actor.hp*2<=actor.maxHp)value*=2;
   if(words.has('милость')&&target.hp*2<=target.maxHp)value*=2;
   if(words.has('упреждение')&&target.hp===target.maxHp)value*=2;

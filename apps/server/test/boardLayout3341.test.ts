@@ -69,6 +69,20 @@ test('death transfers preserve distinct monster positions and remove corpses',()
 
 // Summoned allies add a label and current action: their full footprint must fit.
 import {summonBoardLayout,summonTokenSize} from '../../client/src/boardLayout.js';
+test('§27 two flanking allies never displace enemies or seats',()=>{
+  for(const width of [320,475,620,621,750,1100])for(const count of [2,3,4,5,6]){
+    const players=Array.from({length:count},(_,i)=>String(i));
+    const enemies=players.map(ownerId=>({ownerId}));
+    const base=summonBoardLayout(enemies,players,width);
+    for(const ownerId of players){
+      const ally={ownerId,allied:true};
+      const next=summonBoardLayout([...enemies,ally,ally],players,width);
+      assert.equal(next.height,base.height);assert.deepEqual(next.seats,base.seats);
+      assert.deepEqual(next.positions.slice(0,count),base.positions);
+      for(const p of next.positions.slice(count))assert.equal(p.top,base.seats[Number(ownerId)]!.top);
+    }
+  }
+});
 test('F summon arena: full cards never overlap across desktop and narrow arenas',()=>{
   for(const width of [320,380,475,600,621,690,800,1100])for(const count of [2,3,4,5,6])for(const allyCount of [1,2,4,8]){
     const players=Array.from({length:count},(_,i)=>`p${i}`);
