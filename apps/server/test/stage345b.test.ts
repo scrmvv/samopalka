@@ -18,9 +18,23 @@ test('3.4.5b: host camp transition preserves completed rolls and rolls missing h
 });
 test('3.4.5b: both transition timers are server authoritative; no premature transitions',()=>{
   const {game,advance,rest}=fixture();rest();assert.equal(game.snapshot().restTransitionDeadlineAt,61000);advance(59999);assert.equal(game.snapshot().campRest!.completed,false);advance(1);assert.equal(game.snapshot().campRest!.completed,true);
+  // §16 automatic rolls also get a full results interval, even with no host.
+  const results=game.snapshot().campRest!.results;
+  assert.equal(results.length,3);assert.equal(game.snapshot().restTransitionDeadlineAt,121000);
+  assert.equal(game.snapshot().rewardDraft,null);game.disconnected('a');
+  advance(59999);assert.equal(game.snapshot().rewardDraft,null);advance(1);
+  assert.deepEqual(game.snapshot().campRest!.results,results);
   while(!game.snapshot().rewardDraft!.completed)game.claimReward(game.snapshot().rewardDraft!.playerId!,'maxhp');
-  assert.equal(game.snapshot().restTransitionDeadlineAt,121000);advance(59999);assert.equal(game.snapshot().floor,1);advance(1);assert.equal(game.snapshot().floor,2);assert.equal(game.snapshot().restTransitionDeadlineAt,null);
+  assert.equal(game.snapshot().restTransitionDeadlineAt,181000);advance(59999);assert.equal(game.snapshot().floor,1);advance(1);assert.equal(game.snapshot().floor,2);assert.equal(game.snapshot().restTransitionDeadlineAt,null);
 });
+test('§16 removing a disconnected player cannot restart the results timer',()=>{
+  const {game,advance,rest}=fixture();
+  rest();game.rollCamp('a');game.rollCamp('b');game.rollCamp('c');
+  advance(59000);game.remove('a','Host');
+  assert.equal(game.snapshot().restTransitionDeadlineAt,61000);
+  advance(1000);assert.equal(game.snapshot().rewardDraft!.offers.length,4);
+});
+
 test('3.4.5b: only host can finish camp through room manager',()=>{
   const m=new RoomManager(undefined,undefined,undefined,false,undefined,()=>0);const {code}=m.create({nickname:'Host',name:'test',maxPlayers:2,token:'abcdefghijklmnop1'},'h');m.join({code,nickname:'Guest',token:'abcdefghijklmnop2'},'g');m.chooseHero('h','warrior');m.chooseHero('g','healer');m.setReady('h',true);m.setReady('g',true);m.start('h');
   const g=(m as unknown as {rooms:Map<string,{game:BattleSession}>}).rooms.get(code)!.game;for(const c of (g as unknown as {combatants:Map<string,CombatantSnapshot>}).combatants.values())if(c.kind!=='hero'){c.alive=false;c.hp=0;}g.debugSetFace({playerId:g.activePlayer()!,index:0,word:'empty',value:0});g.debugSetRoll({first:1,second:1});m.selectDice('h',0);assert.throws(()=>m.finishCamp('g'));m.finishCamp('h');assert.equal(m.snapshot(code)!.game!.campRest!.completed,true);

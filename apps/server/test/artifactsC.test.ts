@@ -43,7 +43,7 @@ test('C1: modifier thresholds, pre-action values, all living wounded and decease
  assert.equal(facePower(action(2,'сталь','упреждение'),a,b,table),10);
  assert.equal(facePower(action(2,'издыхание','милость'),a,b,table),4);
  b.hp=4;assert.equal(facePower(action(2,'издыхание','милость'),a,b,table),8);
- b.hp=5;assert.equal(facePower(action(2,'милость'),a,b,table),4); // 3.4.7 §14 includes exactly half HP.
+ b.hp=5;assert.equal(facePower(action(2,'милость'),a,b,table),4); // 5.1 §14 includes exactly half HP.
  assert.equal(facePower(action(0,'энергия','кровожадность','скорбь'),a,b,table),5);
  assert.equal(facePower(action(2,'эго'),a,a,table),4);assert.equal(facePower(action(2,'эго'),a,b,table),2);
 });

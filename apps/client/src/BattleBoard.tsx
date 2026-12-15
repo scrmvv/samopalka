@@ -178,7 +178,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
   const canAct = myTurn && !busy && left>0 && ['roll','choose','target','spell'].includes(game.phase);
   const notified=useRef('');
   useEffect(()=>{
-    if(!myTurn||!['roll','choose','target','spell'].includes(game.phase))return;
+    if(!myTurn||!['summon','roll','choose','target','spell'].includes(game.phase))return;
     const key=[playerId,game.floor,game.turnSerial].join('/');
     if(notified.current!==key){notified.current=key;notifyTurn();}
   },[myTurn,playerId,game.floor,game.phase,game.turnSerial]);

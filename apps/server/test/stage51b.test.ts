@@ -35,6 +35,17 @@ function fixture(size=4,balance=defaultBalance()){
   return {g,actor,core,grant,face,summon,die,tick,spent,targets};
 }
 
+test('§7 each summon and its owner get distinct prompts, reconnect preserves the active prompt',()=>{
+  const {g,core,summon}=fixture();
+  summon('a');summon('a');core.prepareTurn();
+  const first=g.snapshot().turnSerial!;
+  g.disconnected('a');g.reconnected('a');
+  assert.equal(g.snapshot().turnSerial,first);
+  g.target('a',m('a'),'A');assert.equal(g.snapshot().turnSerial,first+1);
+  g.target('a',m('a'),'A');assert.equal(g.snapshot().turnSerial,first+2);
+  g.roll('a','A');assert.equal(g.snapshot().turnSerial,first+2);
+});
+
 test('§8 automatic neighbors on self and other heroes skip dead seats and deduplicate two-player rings',()=>{
   for(const [id,expected] of [['a',['d','b']],['b',['a','d']]] as const){
     const {g,actor,face,die,targets}=fixture();

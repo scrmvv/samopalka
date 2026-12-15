@@ -1,4 +1,4 @@
-# Самопалка 3.4.7 — этап B, Targeting
+# Самопалка — этап 5.1 — Refinement. Часть B: Targeting
 
 | Пункт 4.txt | Статус | Изменение |
 | --- | --- | --- |
@@ -21,11 +21,11 @@
 - `packages/shared/src/index.ts` — данные Разброса и общие правила количества целей и неоднозначности Очищения.
 - `apps/server/src/battle.ts` — подбор и проверка целей, распределение Очищения, Оглушение.
 - `apps/client/src/BattleBoard.tsx`, `apps/client/src/battle.css` — выбор, подсветка и подтверждение на поле, возврат к прерванному действию.
-- `apps/server/package.json`, `apps/server/test/refinement347b.test.ts` — регистрация и 15 новых тестов.
+- `apps/server/package.json`, `apps/server/test/stage51b.test.ts` — регистрация и 15 новых тестов.
 - `apps/server/test/customer-feedback.test.ts`, `apps/server/test/words346.test.ts` — по пункту 8 босс теперь доступен после выбора врага. В сценарии без соседей босс должен быть мёртв.
 - `apps/server/test/artifactsE.test.ts` — по пункту 8 соседние герои выбираются автоматически, заклинатель исключается из целей Удара.
 - `apps/server/test/stage345b.test.ts` — по пункту 18 для проверки обязательного распределения добавлен второй отрицательный эффект. При одном эффекте выбор однозначен.
-- `docs/STAGE_3_4_7_B.md` — этот отчёт.
+- `docs/STAGE_5_1_B.md` — этот отчёт.
 
 ## Выполненные проверки
 

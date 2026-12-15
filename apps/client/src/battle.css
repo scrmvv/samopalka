@@ -1196,12 +1196,12 @@
 /* A summon fight reserves the entire token footprint, not only the sprite.
    Keep the HUD inside that footprint so it cannot cover another figure. */
 .table-board.with-allies {
-  --summon-hero-w:112px; --summon-hero-h:132px;
+  --summon-hero-w:112px; --summon-hero-h:148px;
   --summon-foe-w:108px; --summon-foe-h:134px;
   --summon-boss-w:148px; --summon-boss-h:158px;
 }
 .table-board.with-allies.summon-compact {
-  --summon-hero-w:88px; --summon-hero-h:108px;
+  --summon-hero-w:88px; --summon-hero-h:128px;
   --summon-foe-w:82px; --summon-foe-h:112px;
   --summon-boss-w:104px; --summon-boss-h:132px;
 }
@@ -1214,12 +1214,16 @@
 .table-board.with-allies .table-seat-card {width:var(--summon-hero-w);max-width:var(--summon-hero-w);height:var(--summon-hero-h)}
 .table-board.with-allies .table-monster-card {width:var(--summon-foe-w);max-width:var(--summon-foe-w);height:var(--summon-foe-h)}
 .table-board.with-allies .boss-card {width:var(--summon-boss-w);max-width:var(--summon-boss-w);height:var(--summon-boss-h)}
-.table-board.with-allies .table-seat-sprite {width:44px;height:44px;flex:none;margin:0}
-.table-board.with-allies .table-seat .pixel-portrait.small {width:42px;height:42px}
+.table-board.with-allies .table-seat-sprite {width:66px;height:66px;flex:none;margin:0}
+.table-board.with-allies .table-seat .pixel-portrait.small {width:60px;height:60px}
+.table-board.with-allies.summon-compact .table-seat-sprite {width:50px;height:50px}
+.table-board.with-allies.summon-compact .table-seat .pixel-portrait.small {width:48px;height:48px}
 .table-board.with-allies .table-monster .battle-pixel {width:36px;height:36px;flex:none;margin:0}
 .table-board.with-allies .boss-card .battle-pixel {width:54px;height:54px;flex:none;margin:0}
 .table-board.with-allies .combat-token-stats {font:700 10px/1 Arial,sans-serif;max-width:100%;padding:2px 3px;gap:3px;flex-wrap:wrap;margin:0}
 .table-board.with-allies .token-interaction > .combat-token-name {font-size:8px;line-height:1.25;block-size:2.5em}
+.table-board.with-allies .table-seat-card > .combat-token-name {font-size:11px}
+.table-board.with-allies.summon-compact .table-seat-card > .combat-token-name {font-size:10px}
 .table-board.with-allies .summon-label {font-size:7px;line-height:1.2;white-space:normal;flex:none}
 .table-board.with-allies .table-monster-card .battle-monster-face {font-size:8px;padding:1px 3px;line-height:1;margin:0}
 .table-board.with-allies .boss-card small {max-width:100%;font-size:8px;line-height:1.2}

@@ -71,7 +71,8 @@ test('§1 extra turns finish before the boss and removing the starter keeps the 
   pass();assert.equal(g.activePlayer(),'c');assert.equal(g.snapshot().round,2);
 });
 
-test('§1,3 repeated camp upgrades remain on their position after a later artifact replaces the face',()=>{
+// §3 final customer ruling supersedes the original expectation of carrying +1 over.
+test('§1,3 a replacement reward clears all accumulated camp upgrades on that face',()=>{
   const {g,enemies,kill,pass,setSeat}=fixture();
   for(let floor=1;floor<=3;floor++){
     enemies().forEach(kill);pass();g.finishCamp();
@@ -82,16 +83,47 @@ test('§1,3 repeated camp upgrades remain on their position after a later artifa
       else {
         const replacement=offers.find(c=>c.kind==='face'&&c.face!.value>0)!;
         assert.ok(replacement);
+        assert.equal(g.snapshot().diceFaces!.a![0]!.value,3);
         g.claimReward('a',replacement.id,0);
-        assert.equal(g.snapshot().diceFaces!.a![0]!.value,replacement.face!.value+2);
+        assert.equal(g.snapshot().diceFaces!.a![0]!.value,replacement.face!.value);
       }
     }
     setSeat(floor);g.continueFloor();
     assert.equal(g.activePlayer(),['a','b','c','d'][floor]);
   }
   const card=g.snapshot().inventories!.a!.at(-1)!;
-  assert.equal(g.snapshot().diceFaces!.a![0]!.value,card.face!.value+2);
+  assert.equal(g.snapshot().diceFaces!.a![0]!.value,card.face!.value);
   assert.equal(g.snapshot().diceFaces!.a![1]!.value,2);
+});
+
+test('§3 TEST replacement resets only the selected face, then fresh upgrades stack from zero',()=>{
+  const {g,enemies,kill,pass,grant,actor,foe}=fixture();
+  const upgrade=(idx:number)=>{
+    enemies().forEach(kill);pass();g.finishCamp();
+    for(const id of ['a','b','c','d'])g.claimReward(id,'faceup',idx);
+    g.continueFloor();
+  };
+  const values=()=>g.snapshot().diceFaces!.a!.slice(0,2).map(f=>f.value);
+  g.debugSetFace({playerId:'a',index:0,word:'strike',value:2});
+  upgrade(0);upgrade(1);upgrade(0);
+  assert.deepEqual(values(),[4,3]);
+  assert.throws(()=>grant('art-025',6));
+  assert.deepEqual(values(),[4,3]);
+  grant('art-025',0);
+  assert.deepEqual(values(),[3,3]);
+  assert.equal(g.snapshot().diceFaces!.b![0]!.value,3);
+  assert.equal(g.snapshot().diceFaces!.a![0]!.label,'Удар, 3');
+  upgrade(0);upgrade(0);assert.deepEqual(values(),[5,3]);
+  grant('art-352');grant('art-357',0);
+  assert.deepEqual(values(),[12,4]);
+  grant('artifact-v4-135',0);
+  actor('a').mana=3;
+  assert.deepEqual(values(),[4,4]);
+  assert.match(g.snapshot().diceFaces!.a![0]!.label,/Энергия \+3/);
+  const target='monster:6:a';foe(target,'Мертвец');
+  actor(target).hp=actor(target).maxHp=20;
+  g.roll('a','A');g.choose('a',0,'A');g.target('a',target,'A');
+  assert.equal(actor(target).hp,13);
 });
 
 test('§5 insufficient mana, no valid target and exhausted once-per-turn spells cannot hold a turn',()=>{

@@ -183,8 +183,8 @@ export function monsterGridPositions<T extends {ownerId:string|null;behind?:bool
 /** Full footprints for the summon-specific compact cards, including their HUD. */
 export function summonTokenSize(width:number){
   return width<=620
-    ? {hero:{width:88,height:108},monster:{width:82,height:112},boss:{width:104,height:132}}
-    : {hero:{width:112,height:132},monster:{width:108,height:134},boss:{width:148,height:158}};
+    ? {hero:{width:88,height:128},monster:{width:82,height:112},boss:{width:104,height:132}}
+    : {hero:{width:112,height:148},monster:{width:108,height:134},boss:{width:148,height:158}};
 }
 
 /** Reserve two flanking slots per hero even when empty. Enemies are placed

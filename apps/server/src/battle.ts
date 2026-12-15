@@ -68,6 +68,8 @@ export class BattleSession {
   private summonSerial = 0;
   private alliedQueue:string[]=[];
   private activeSummonId:string|null=null;
+  // One prompt per playable turn, even for consecutive turns of the same ally.
+  private turnSerial=0;
   private allies(owner?:string){return [...this.combatants.values()].filter(c=>c.kind==='ally'&&c.alive&&(owner===undefined||c.ownerId===owner));}
   private participating(id:string){return !!this.actor(id)?.alive||this.allies(id).length>0;}
   private summonAlly(owner:string,floor:number){
@@ -97,6 +99,7 @@ export class BattleSession {
         this.log(`${ally.name}: пропуск хода союзного монстра.`,'turn');this.applyEndOfTurn(ally);
         if(this.checkTerminal())return;continue;
       }
+      this.turnSerial++;
       this.activeSummonId=id;this.phase='summon';this.deadlineAt=this.now()+this.durations.normalMs;
       this.log(`Ход союзного монстра «${ally.name}»: выберите цель.`,'turn',{type:'turn',targetId:id});return;
     }
@@ -560,7 +563,7 @@ export class BattleSession {
         :{scatterCandidates:{}};
     return {
       floor:this.floor,round:this.round,activePlayerId:this.activePlayer(),phase:this.phase,
-      turnSerial:this.heroTurnSerial.get(this.activePlayer()??'')??0,
+      turnSerial:this.turnSerial,
       bossRollPlayerId:null,canEscape:this.canEscape(),activeSummonId:this.phase==='summon'?this.activeSummonId:null,
       deadlineAt:this.deadlineAt,serverTime:this.now(),rolls:this.dice?[...this.dice]:null,
       events:[...this.events],missedTurns:Object.fromEntries(this.consecutiveMisses),
@@ -728,6 +731,7 @@ export class BattleSession {
       if(card.id==='artifact-v4-013'){if(!deathFaces.has(idx))deathFaces.set(idx,{...faces[idx]!});this.deathBoundOriginal.set(playerId,deathFaces);}
       else deathFaces.delete(idx);
       faces[idx]={...card.face!};this.artifactFaces.set(playerId,faces);
+      this.faceBonuses.get(playerId)?.delete(idx);
       this.decayedFaces.get(playerId)?.delete(idx);this.grownFaces.get(playerId)?.delete(idx);this.rechargeFaces.get(playerId)?.delete(idx);
     }else if(card.kind==='hp'||card.kind==='hpmaxmana'){
       // 'Полные единицы здоровья': raise BOTH current and maximum HP.
@@ -1845,7 +1849,11 @@ export class BattleSession {
   tick(isConnected:(id:string)=>boolean,nameOf:(id:string)=>string):string[]{
     if(this.phase==='rest'){
       if(this.restTransitionDeadlineAt!==null&&this.now()>=this.restTransitionDeadlineAt){
-        if(this.campPending.size>0){this.log('Время бросков на привале истекло: сервер бросает за оставшихся.','timeout');this.finishCamp();}
+        if(this.campPending.size>0){
+          this.log('Время бросков на привале истекло: сервер бросает за оставшихся.','timeout');
+          // The final roll starts the same results window as a manual roll.
+          for(const id of [...this.campPending])this.rollCamp(id);
+        }
         else if(!this.campStartedRewards)this.finishCamp();
         else if(this.campStartedRewards&&!this.rewardQueue.length){this.log('Время перехода истекло: следующий этаж.','timeout');this.continueFloor();}
         return [];
@@ -1925,7 +1933,8 @@ export class BattleSession {
     this.expireCasterEffects(id);this.spellDodges.delete(id);this.spellUses.delete(id);this.spellCasts.delete(id);this.spelllessLastTurn.delete(id);this.reactiveStrikes.delete(id);this.nextManaBonus.delete(id);this.healingFaces.delete(id);this.deferredHealingFaces.delete(id);this.immortalCharges.delete(id);this.remainingExtraTurns.delete(id);
     this.inventories.delete(id);this.artifactFaces.delete(id);this.faceBonuses.delete(id);this.faceDoubles.delete(id);this.allFaceBonuses.delete(id);
     this.rewardQueue=this.rewardQueue.filter(x=>x!==id);
-    this.campPending.delete(id);this.campRolls.delete(id);
+    const owedRoll=this.campPending.delete(id);
+    this.campRolls.delete(id);
     for(const c of [...this.combatants.values()])if(c.kind==='monster'&&c.id===`monster:${this.floor}:${id}`){
       this.combatants.delete(c.id);this.foeDefinitions.delete(c.id);
     }
@@ -1938,7 +1947,7 @@ export class BattleSession {
     if(idx<this.activeIndex)this.activeIndex--;
     if(this.activeIndex>=this.playerIds.length)this.activeIndex=0;
     if(this.phase==='rest'){
-      if(!this.campStartedRewards && this.campPending.size===0)this.restTransitionDeadlineAt=this.now()+this.rewardDurationMs;
+      if(owedRoll && !this.campStartedRewards && this.campPending.size===0)this.restTransitionDeadlineAt=this.now()+this.rewardDurationMs;
       else if(this.campStartedRewards && this.rewardQueue.length===0){this.rewardOffers=[];this.deadlineAt=null;this.restTransitionDeadlineAt??=this.now()+this.rewardDurationMs;}
       else if(this.campStartedRewards && this.rewardQueue.length>0)this.deadlineAt=this.now()+this.rewardDurationMs;
       return;
@@ -2023,6 +2032,7 @@ export class BattleSession {
       this.pendingBossAction=false;this.pendingNextTurn=false;this.deadlineAt=this.now()+this.enemyPauseMs;
       return;
     }
+    this.turnSerial++;
     const missed=this.consecutiveMisses.get(active)??0;
     const ms=missed>0||this.absent.has(active)?this.durations.shortMs:this.durations.normalMs;
     this.deadlineAt=this.now()+ms;
