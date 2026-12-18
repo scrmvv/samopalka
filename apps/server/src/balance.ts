@@ -37,7 +37,7 @@ export function validateBalance(input:unknown):Balance {
   const d=defaultBalance(),root=object(input,'Баланс');exact(root,['revision','heroes','foes','artifacts','spells','effects'],'Баланс');
   const revision=integer(root.revision,0,Number.MAX_SAFE_INTEGER-1,'Ревизия');
   const heroes=object(root.heroes,'Герои'),foes=object(root.foes,'Противники');exact(heroes,Object.keys(d.heroes),'Герои');exact(foes,Object.keys(d.foes),'Противники');
-  for(const h of HEROES){const row=object(heroes[h.id],h.name);exact(row,['hp','maxMana','faces'],h.name);if(!Array.isArray(row.faces)||row.faces.length!==6)throw new BalanceError(`${h.name}: нужны шесть граней.`);const faceValues=row.faces;d.heroes[h.id]={hp:integer(row.hp,1,500,h.name+' HP'),maxMana:integer(row.maxMana,0,100,h.name+' мана'),faces:HERO_DICE[h.id].map((f,i)=>integer(faceValues[i],0,f.kind==='empty'?0:100,`${h.name}, грань ${i+1}`))};}
+  for(const h of HEROES){const row=object(heroes[h.id],h.name);exact(row,['hp','maxMana','faces'],h.name);if(!Array.isArray(row.faces)||row.faces.length!==6)throw new BalanceError(`${h.name}: нужны шесть граней.`);const faceValues=row.faces;d.heroes[h.id]={hp:integer(row.hp,1,500,h.name+' HP'),maxMana:integer(row.maxMana,0,100,h.name+' мана'),faces:HERO_DICE[h.id].map((f,i)=>integer(faceValues[i],0,f.kind==='empty'?0:100,`${h.name}, грань ${6-i}`))};}
   for(const f of FOES){const row=object(foes[f.id],f.name),base=d.foes[f.id]!;exact(row,['hp','strength','abilities'],f.name);const values=object(row.abilities,f.name+' способности');exact(values,Object.keys(base.abilities),f.name+' способности');const result:FoeBalance['abilities']={};for(const k of Object.keys(base.abilities) as AbilityKey[]) result[k]=integer(values[k],k==='dying'?1:0,k==='dying'?10:100,`${f.name}: ${ABILITY_LABELS[k]}`);if(base.strength===null&&row.strength!==null)throw new BalanceError(`${f.name}: нет числовой атакующей грани.`);d.foes[f.id]={hp:integer(row.hp,1,500,f.name+' HP'),strength:base.strength===null?null:integer(row.strength,0,100,f.name+' сила'),abilities:result};}
   for(const key of ['artifacts','spells','effects'] as const){
     const rows=object(root[key],key);exact(rows,Object.keys(d[key]),key);
@@ -60,7 +60,14 @@ export function balanceCatalogue(){return {heroes:HEROES.map(h=>({...h,faces:HER
 // Only disk files with a recognized old schema are migrated. PUT requests remain strict.
 const ARTIFACTS_B_IDS = ['artifact-v4-029','artifact-v4-059','artifact-v4-096','artifact-v4-128','artifact-v4-165','artifact-v4-269'];
 export function loadBalance(input:unknown):Balance {
-  const root=object(input,'Баланс');
+  let root=object(input,'Баланс');
+  // Only upgrade a complete legacy roster without face arrays. Partial data stays invalid.
+  const heroes=object(root.heroes,'Герои');
+  if(Object.keys(heroes).length===HEROES.length && HEROES.every(h=>!Object.hasOwn(object(heroes[h.id],h.name),'faces'))){
+    root={...root,heroes:Object.fromEntries(HEROES.map(h=>[h.id,{
+      ...object(heroes[h.id],h.name),faces:HERO_DICE[h.id].map(f=>f.value)
+    }]))};
+  }
   if(Object.keys(root).length===3&&['revision','heroes','foes'].every(k=>Object.hasOwn(root,k)))return validateBalance({...defaultContent(),...root});
   // Recognize exact 3.4.5 (157 cards) and B (163 cards) disk schemas.
   // Fill only the known additions; reject arbitrary missing/extra rows and invalid values.

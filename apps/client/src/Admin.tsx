@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import './admin.css';
+import type { DiceFace } from '@samopalka/shared';
+import { HeroFaces } from './HeroFaces';
 
 type HeroRow={hp:number;maxMana:number;faces:number[]};
 type FoeRow={hp:number;strength:number|null;abilities:Record<string,number>};
@@ -11,7 +13,7 @@ const tabs=['heroes','monsters','bosses','artifacts','spells','effects'] as cons
 type Tab=typeof tabs[number];
 const tabNames:Record<Tab,string>={heroes:'Герои',monsters:'Монстры',bosses:'Боссы',artifacts:'Артефакты',spells:'Заклинания',effects:'Эффекты'};
 const isContent=(t:Tab):t is ContentKey=>t==='artifacts'||t==='spells'||t==='effects';
-type Catalogue={heroes:{id:string;name:string;title:string;faces:{kind:string;label:string;value:number}[]}[];foes:{id:string;name:string;floor:number;boss:boolean;description:string}[];abilityLabels:Record<string,string>;content:Record<ContentKey,ContentRow[]>;defaults:Balance;balance:Balance};
+type Catalogue={heroes:{id:string;name:string;title:string;faces:DiceFace[]}[];foes:{id:string;name:string;floor:number;boss:boolean;description:string}[];abilityLabels:Record<string,string>;content:Record<ContentKey,ContentRow[]>;defaults:Balance;balance:Balance};
 class ApiError extends Error {constructor(public status:number,message:string){super(message);}}
 async function api<T>(route:string,method='GET',body?:unknown):Promise<T>{
   const res=await fetch('/api/admin/'+route,{method,credentials:'same-origin',cache:'no-store',headers:{'X-Samopalka-Admin':'1',...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});
@@ -27,7 +29,7 @@ export function Admin(){
   useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
   const fail=(e:unknown)=>{if(e instanceof ApiError&&e.status===401){setData(null);setDraft(null);}setError(e instanceof Error?e.message:String(e));};
   const login=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{await api('login','POST',{password});setPassword('');await load();}catch(e){fail(e);}finally{setBusy(false);}};
-  const save=async(e:FormEvent)=>{e.preventDefault();if(!draft||!data)return;setBusy(true);setError('');setNotice('');try{const r=await api<{balance:Balance}>('balance','PUT',draft);setData({...data,balance:r.balance});setDraft(structuredClone(r.balance));setNotice('Сохранено. Новый баланс применяется в новых партиях.');}catch(e){fail(e);}finally{setBusy(false);}};
+  const save=async(e:FormEvent)=>{e.preventDefault();if(!draft||!data||!valid)return;setBusy(true);setError('');setNotice('');try{const r=await api<{balance:Balance}>('balance','PUT',draft);setData({...data,balance:r.balance});setDraft(structuredClone(r.balance));setNotice('Сохранено. Новый баланс применяется в новых партиях.');}catch(e){fail(e);}finally{setBusy(false);}};
   const logout=async()=>{if(dirty&&!window.confirm('Выйти без сохранения изменений?'))return;setBusy(true);try{await api('logout','POST');setData(null);setDraft(null);setNotice('');setError('');}catch(e){fail(e);}finally{setBusy(false);}};
   const reload=async()=>{if(dirty&&!window.confirm('Отменить несохранённые изменения?'))return;setBusy(true);setError('');setNotice('');try{await load();}catch(e){fail(e);}finally{setBusy(false);}};
   const editHero=(id:string,patch:Partial<HeroRow>)=>setDraft(d=>d?{...d,heroes:{...d.heroes,[id]:{...d.heroes[id],...patch}}}:d);
@@ -64,7 +66,10 @@ export function Admin(){
           <p className="admin-count">Найдено: {filtered.length}</p><div className="admin-items">{filtered.map(r=><button type="button" key={r.id} className={current?.id===r.id?'active':''} onClick={()=>setSelected(r.id)}><span>{r.name}</span><small>{r.detail}</small></button>)}{!filtered.length&&<p>Ничего не найдено.</p>}</div>
         </aside>
         <section className="admin-panel admin-editor"><fieldset disabled={busy}><legend>{current?.name??'Выберите карточку'}</legend>
-          {hero&&h&&<><p>{hero.title}</p><div className="admin-fields"><NumberField label="Максимальное HP" value={h.hp} min={1} max={500} onChange={hp=>editHero(hero.id,{hp})}/><NumberField label="Лимит маны в конце хода" value={h.maxMana} onChange={maxMana=>editHero(hero.id,{maxMana})}/></div><h2>Грани кубика</h2><div className="admin-faces">{hero.faces.map((face,i)=><NumberField key={i} label={`${6-i}. ${face.label} (исходная грань)`} value={h.faces[i]} max={face.kind==='empty'?0:100} disabled={face.kind==='empty'} onChange={v=>editHero(hero.id,{faces:h.faces.map((x,j)=>j===i?v:x)})}/>)}</div></>}
+          {hero&&h&&<><p>{hero.title}</p><div className="admin-fields"><NumberField label="Максимальное HP" value={h.hp} min={1} max={500} onChange={hp=>editHero(hero.id,{hp})}/><NumberField label="Лимит маны в конце хода" value={h.maxMana} onChange={maxMana=>editHero(hero.id,{maxMana})}/></div>
+            <HeroFaces faces={hero.faces} values={h.faces} defaults={data.defaults.heroes[hero.id].faces}
+              onChange={faces=>editHero(hero.id,{faces})}/>
+          </>}
           {foe&&f&&<><p>Этаж {foe.floor} · {foe.boss?'Босс':'Монстр'}</p><div className="admin-fields"><NumberField label="Максимальное HP" value={f.hp} min={1} max={500} onChange={hp=>editFoe(foe.id,{hp})}/>{f.strength!==null&&<NumberField label="Сила основной грани" value={f.strength} onChange={strength=>editFoe(foe.id,{strength})}/>}</div><h2>Исходная карточка</h2><pre>{foe.description}</pre>{Object.keys(f.abilities).length>0&&<><h2>Параметры способностей</h2><div className="admin-fields">{Object.entries(f.abilities).map(([k,v])=><NumberField key={k} label={data.abilityLabels[k]??k} value={v} min={k==='dying'?1:0} max={k==='dying'?10:100} onChange={n=>editFoe(foe.id,{abilities:{...f.abilities,[k]:n}})}/>)}</div></>}</>}
           {contentTab&&row&&<><p>{row.group}{row.tier!==null?` · Этаж ${row.tier}`:''} · {row.id}</p><h2>Исходная карточка</h2><pre>{row.description}</pre>{row.fields.length?<><h2>Числовые параметры</h2><div className="admin-fields">{row.fields.map(f=><NumberField key={f.key} label={`${f.label} (исходно ${f.value})`} value={draft[contentTab][row.id][f.key]} min={f.min} max={f.max} onChange={n=>editContent(contentTab,row.id,{...draft[contentTab][row.id],[f.key]:n})}/>)}</div></>:<p>{row.id.startsWith('spellcard-')?'Стоимость и силу связанного заклинания можно изменить во вкладке «Заклинания» (поиск по ID карточки).':'Нет редактируемых числовых параметров. Правило остаётся фиксированным.'}</p>}</>}
           {current&&(!contentTab||!!row?.fields.length)&&<button className="admin-reset" type="button" onClick={resetCurrent}>Сбросить параметры карточки</button>}
