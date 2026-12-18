@@ -504,7 +504,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           </div>
           {myArtifacts.length>0 && <div className="battle-inventory" aria-label="Полученные артефакты">
             {myArtifacts.map(item=>{const action=game.artifactActions?.[playerId]?.find(a=>a.instanceId===item.instanceId);return <div className={'battle-inventory-item'+(action?' has-relic-action':'')} key={item.instanceId} title={item.description}>
-              <span className="battle-artifact-name">✦ {item.title}{item.faceIndex!==undefined?` · грань ${6-item.faceIndex}`:''}</span>
+              <span className="battle-artifact-name">✦ {item.title}{item.remainingUses!==undefined&&` · осталось ${item.remainingUses}/${item.uses}`}{item.faceIndex!==undefined?` · грань ${6-item.faceIndex}`:''}</span>
               {action&&!item.spent?<RelicControls choice={action} faces={faces} effects={cleanseable(playerId)}
                 onTarget={()=>setBoardSetup({artifactId:item.instanceId,targetId:'',scatterIds:[],cleanseSelections:{}})}
                 disabled={!online||busy||(item.id!=='artifact-v4-285'&&(!canAct||!!pendingSpell||!!targetSetup))}
@@ -515,7 +515,7 @@ export function BattleBoard({room,playerId,online,busy,error,onAction,onExit,onC
           {mySpells.length>0 && <div className="battle-spells" aria-label="Заклинания">
             <div className="battle-section-heading compact"><h2>✧ ЗАКЛИНАНИЯ</h2><span>Мана {combatants.get(playerId)?.mana??0}</span></div>
             {mySpells.filter(option=>option!==mandatoryStrike).map(option=><div className="battle-spell-entry" key={option.id}>
-              <div className="battle-spell-description"><strong>{option.title}</strong><small>{option.description}</small></div>
+              <div className="battle-spell-description"><strong>{option.title}{option.remainingUses!==undefined&&` · за ход осталось ${option.remainingUses}/${option.usesPerTurn}`}</strong><small>{option.description}</small></div>
               <button type="button" disabled={!canAct||!!artifactId||!option.available||(combatants.get(playerId)?.mana??0)<option.cost} onClick={()=>startSpell(option.id,false)} className={pendingSpell?.id===option.id&&!pendingSpell.free?'selected':''} title={option.description}>
                 {option.cost===0?'Бесплатно':`${option.cost} ✦`}
               </button>

@@ -24,7 +24,11 @@ const io = new Server(httpServer, { transports: ['polling', 'websocket'], maxHtt
 const balanceStore = new BalanceStore(path.resolve(process.env.BALANCE_FILE || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../data/balance.json')));
 const manager = new RoomManager(code => {
   const room = manager.snapshot(code);
-  if (room) io.to(code).emit('room:state', room);
+  if(room){
+    for(const id of io.sockets.adapter.rooms.get(code)??[]){
+      io.sockets.sockets.get(id)?.emit('room:state',manager.forSocket(room,id));
+    }
+  }
   else io.to(code).emit('room:closed');
 }, Date.now, (socketId, reason) => {
   const socket = io.sockets.sockets.get(socketId);
@@ -67,8 +71,9 @@ io.on('connection', (socket: Socket) => {
     if (manager.getConnection(socket.id)) throw new RoomError('Сначала покиньте текущую комнату.');
     const result = manager.create(input ?? {}, socket.id);
     socket.join(result.code);
-    io.to(result.code).emit('room:state', manager.snapshot(result.code));
-    return { playerId: result.playerId, room: manager.snapshot(result.code) };
+    const room=manager.forSocket(manager.snapshot(result.code)!,socket.id);
+    socket.emit('room:state',room);
+    return { playerId: result.playerId, room };
   }));
 
   socket.on('room:join', (input, ack: Done) => handle(ack, () => {
@@ -80,8 +85,9 @@ io.on('connection', (socket: Socket) => {
       old?.emit('session:replaced');
       old?.disconnect(true);
     }
-    io.to(result.code).emit('room:state', manager.snapshot(result.code));
-    return { playerId: result.playerId, room: manager.snapshot(result.code) };
+    const room=manager.forSocket(manager.snapshot(result.code)!,socket.id);
+    socket.emit('room:state',room);
+    return { playerId: result.playerId, room };
   }));
 
   socket.on('room:hero', (heroId, ack: Done) => handle(ack, () => {
@@ -108,11 +114,11 @@ io.on('connection', (socket: Socket) => {
   socket.on('game:target', (targetId, ack: Done) => handle(ack, () => manager.selectTarget(socket.id, targetId)));
   socket.on('game:pass', (_input, ack: Done) => handle(ack, () => manager.passTurn(socket.id)));
   socket.on('game:escape', (_input, ack: Done) => handle(ack, () => manager.escape(socket.id)));
-  socket.on('game:cast-spell', (input, ack: Done) => handle(ack, () => manager.castSpell(socket.id,input?.spellId,input?.targetId,input?.free===true,input?.cleanseSelections,input?.scatterIds)));
+  socket.on('game:cast-spell', (input, ack: Done) => handle(ack, () => manager.castSpell(socket.id,input?.useToken,input?.spellId,input?.targetId,input?.free,input?.cleanseSelections,input?.scatterIds)));
   socket.on('game:finish-camp', (_input, ack: Done) => handle(ack, () => manager.finishCamp(socket.id)));
   socket.on('game:roll-camp', (_input, ack: Done) => handle(ack, () => manager.rollCamp(socket.id)));
   socket.on('game:claim-reward', (input, ack: Done) => handle(ack, () => manager.claimReward(socket.id, input?.choice, input?.faceIndex)));
-  socket.on('game:use-artifact', (instanceId, ack: Done) => handle(ack, () => manager.useArtifact(socket.id, instanceId)));
+  socket.on('game:use-artifact', (input, ack: Done) => handle(ack, () => manager.useArtifact(socket.id,input?.useToken,input)));
   socket.on('game:next-floor', (_input, ack: Done) => handle(ack, () => manager.nextFloor(socket.id)));
   for (const event of ['debug:stat','debug:face','debug:status','debug:roll','debug:foe','debug:artifact','debug:time']) {
     socket.on(event, (input, ack: Done) => handle(ack, () => manager.debugAction(socket.id, event, input)));
@@ -130,10 +136,12 @@ io.on('connection', (socket: Socket) => {
 
 setInterval(() => manager.cleanupDisconnected(), 250).unref();
 httpServer.listen(PORT, HOST, () => {
-  console.log(`\n  САМОПАЛКА • игровой сервер\n  Сервер: http://localhost:${PORT}`);
-  console.log(`  Слушает: ${HOST}:${PORT} (доступ по Radmin VPN при разрешённом брандмауэре)`);
+  const address=httpServer.address();
+  const port=typeof address==='object'&&address?address.port:PORT;
+  console.log(`\n  САМОПАЛКА • игровой сервер\n  Сервер: http://localhost:${port}`);
+  console.log(`  Слушает: ${HOST}:${port} (доступ по Radmin VPN при разрешённом брандмауэре)`);
   const ips = Object.values(networkInterfaces()).flatMap(items => items ?? []).filter(ip => ip.family === 'IPv4' && !ip.internal);
-  ips.forEach(ip => console.log(`  Сеть: http://${ip.address}:${PORT}`));
+  ips.forEach(ip => console.log(`  Сеть: http://${ip.address}:${port}`));
   console.log(DEBUG_TOOLS ? '  ТЕСТОВАЯ ПАНЕЛЬ: ВКЛЮЧЕНА (только хост комнаты, не для публичного сервера)' : '  Тестовая панель отключена.');
   console.log('  Для остановки нажмите Ctrl+C.\n');
 });

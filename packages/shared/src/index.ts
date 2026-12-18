@@ -78,6 +78,8 @@ type ScatterOptions = {
 };
 /** A spell is an explicitly selected server-side action, not a dice face. */
 export type SpellChoice = ScatterOptions & {
+  remainingUses?: number;
+  usesPerTurn?: number;
   id: string;
   artifactId: string | null;
   title: string;
@@ -90,6 +92,7 @@ export type SpellChoice = ScatterOptions & {
   cleanseAllHeroIds?: string[];
 };
 export type ArtifactCard = {
+  uses?: number;
   id: string;
   title: string;
   description: string;
@@ -103,7 +106,7 @@ export type ArtifactCard = {
   /** Independent secondary modifier for a unique relic. */
   secondaryAmount?: number;
 };
-export type ArtifactItem = ArtifactCard & { instanceId: string; spent: boolean; faceIndex?: number };
+export type ArtifactItem = ArtifactCard & { instanceId: string; remainingUses?: number; spent: boolean; faceIndex?: number };
 export type ArtifactAction={instanceId:string;kind:"use"|"target"|"face"|"cleanse";available:boolean;targets?:string[];faceIndices?:number[];amount?:number;charges?:number;count?:number};
 export type RewardDraft = { playerId: string | null; offers: ArtifactCard[]; completed: boolean; chosenIds: string[] };
 export type CampRollResult = { playerId: string; die: number; healed: number; hp: number; maxHp: number };
@@ -133,6 +136,7 @@ export type BattleSnapshot = ScatterOptions & {
   campRest?: CampRest | null;
   restTransitionDeadlineAt?: number | null;
   inventories?: Record<string, ArtifactItem[]>;
+  useTokens?: Record<string,string>;
   artifactActions?: Record<string,ArtifactAction[]>;
   spells?: Record<string,SpellChoice[]>;
   spellFree?: Record<string,boolean>;

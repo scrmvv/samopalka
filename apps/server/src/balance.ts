@@ -72,6 +72,24 @@ export function loadBalance(input:unknown):Balance {
   // Recognize exact 3.4.5 (157 cards) and B (163 cards) disk schemas.
   // Fill only the known additions; reject arbitrary missing/extra rows and invalid values.
   if(Object.hasOwn(root,'artifacts')){
+    // Pre-4.6 files have no usage fields anywhere. Never repair a partially
+    // written new schema, or add missing rows outside the known migrations.
+    const catalogs=['artifacts','spells'] as const;
+    const hasLimits=catalogs.some(key=>Object.values(object(root[key],key)).some(entry=>{
+      const row=object(entry,key);
+      return Object.hasOwn(row,'uses')||Object.hasOwn(row,'usesPerTurn');
+    }));
+    if(!hasLimits){
+      for(const key of catalogs){
+        const rows={...object(root[key],key)};
+        const limit=key==='artifacts'?'uses':'usesPerTurn';
+        for(const spec of CONTENT_ROWS[key]){
+          const field=spec.fields.find(f=>f.key===limit);
+          if(field&&Object.hasOwn(rows,spec.id))rows[spec.id]={...object(rows[spec.id],spec.name),[limit]:field.value};
+        }
+        root={...root,[key]:rows};
+      }
+    }
     const rows=object(root.artifacts,'artifacts');
     const defaults=defaultContent().artifacts;
     const cIds=ARTIFACTS_C.map(c=>c.id);
