@@ -20,8 +20,8 @@ const mana=(g:BattleSession,value:number)=>g.debugSetStat({id:'a',field:'mana',v
 const spell=(g:BattleSession,id:string)=>g.snapshot().spells!.a!.find(x=>x.id===id)!;
 const intern=(g:BattleSession)=>g as unknown as {combatants:Map<string,CombatantSnapshot>;artifactFaces:Map<string,DiceFace[]>;applyStartOfTurn(c:CombatantSnapshot):void;applyEndOfTurn(c:CombatantSnapshot):void;attackByEnemy(c:CombatantSnapshot,t:CombatantSnapshot):void};
 
-test('4.3: full catalogue contains 350 cards, 59 cast actions and six effect settings with validated defaults',()=>{
- const b=defaultBalance();assert.deepEqual(validateBalance(b),b);assert.equal(CONTENT_ROWS.artifacts.length,350);assert.equal(CONTENT_ROWS.spells.length,59);assert.equal(CONTENT_ROWS.effects.length,6);assert.equal(effectiveArtifacts(b).length,350);assert.equal(effectiveSpells(b).length,59);assert.equal(CONTENT_ROWS.artifacts.filter(r=>r.fields.some(f=>f.key!=='uses')).length,264);
+test('4.3: full catalogue contains 350 cards, 59 cast actions and fourteen effect settings with validated defaults',()=>{
+ const b=defaultBalance();assert.deepEqual(validateBalance(b),b);assert.equal(CONTENT_ROWS.artifacts.length,350);assert.equal(CONTENT_ROWS.spells.length,59);assert.equal(CONTENT_ROWS.effects.length,14);assert.equal(effectiveArtifacts(b).length,350);assert.equal(effectiveSpells(b).length,59);assert.equal(CONTENT_ROWS.artifacts.filter(r=>r.fields.some(f=>f.key!=='uses')).length,264);
 });
 test('4.3: all numeric fields have real finite integer bounds; invalid edits and unknown/missing fields are rejected',()=>{
  for(const key of ['artifacts','spells','effects'] as const)for(const r of CONTENT_ROWS[key])for(const f of r.fields){const b=defaultBalance();b[key][r.id]![f.key]=f.max;assert.doesNotThrow(()=>validateBalance(b));b[key][r.id]![f.key]=f.max+1;assert.throws(()=>validateBalance(b));}

@@ -5,15 +5,15 @@ import { HEROES, HERO_DICE, type HeroId, type DiceFace } from '@samopalka/shared
 import { FOES, type FoeDefinition } from './foes.js';
 import { armorFor, printedFoeAction } from './effectRules.js';
 import { ARTIFACTS_C, ARTIFACTS_D, ARTIFACTS_F } from './artifacts.js';
-import { CONTENT_ROWS, defaultContent, type ContentBalance } from './balanceContent.js';
+import { WORD_ROWS, CONTENT_ROWS, defaultContent, type ContentBalance } from './balanceContent.js';
 
-export type AbilityKey = 'armor'|'dodge'|'sturdy'|'leech'|'plague'|'deathStrike'|'growth'|'decay'|'dying';
+export type AbilityKey = 'armor'|'dodge'|'sturdy'|'leech'|'plague'|'deathStrike'|'growth'|'decay'|'dying'|'absorption';
 export type HeroBalance = { hp:number; maxMana:number; faces:number[] };
 export type FoeBalance = { hp:number; strength:number|null; abilities:Partial<Record<AbilityKey,number>> };
 export type Balance = { revision:number; heroes:Record<string,HeroBalance>; foes:Record<string,FoeBalance> } & ContentBalance;
 export class BalanceError extends Error {}
 export class BalanceConflict extends BalanceError {}
-export const ABILITY_LABELS:Record<AbilityKey,string> = {armor:'Броня: снижение урона',dodge:'СамоУворот: количество',sturdy:'Прочность: предел урона',leech:'Пиявка: бонус за недостающее HP',plague:'Чума: потеря максимального HP',deathStrike:'Посмертный удар и яд',growth:'Рост: прибавка за применение',decay:'Гниение: потеря за применение',dying:'Издыхание: множитель урона'};
+export const ABILITY_LABELS:Record<AbilityKey,string> = {absorption:'Адсорбер: прибавка за заклинание',armor:'Броня: снижение урона',dodge:'СамоУворот: количество',sturdy:'Прочность: предел урона',leech:'Пиявка: бонус за недостающее HP',plague:'Чума: потеря максимального HP',deathStrike:'Посмертный удар и яд',growth:'Рост: прибавка за применение',decay:'Гниение: потеря за применение',dying:'Издыхание: множитель урона'};
 function abilities(def:FoeDefinition):FoeBalance['abilities'] {
   const out:FoeBalance['abilities']={}; const desc=def.description; const action=printedFoeAction(def);
   if(desc.includes('Броня:'))out.armor=armorFor(def);
@@ -24,6 +24,7 @@ function abilities(def:FoeDefinition):FoeBalance['abilities'] {
   if(def.name==='Гнилец')out.deathStrike=1;
   if(action.growth)out.growth=1;
   if(action.decay)out.decay=1;
+  if(def.name==='Сфинкс')out.absorption=1;
   if(action.dying)out.dying=2;
   return out;
 }
@@ -48,6 +49,7 @@ export function validateBalance(input:unknown):Balance {
 export function heroFaces(balance:Balance,id:HeroId):DiceFace[]{return HERO_DICE[id].map((f,i)=>{const value=balance.heroes[id]!.faces[i]!;return {...f,value,label:value===f.value?f.label:f.label.replace(/\d+(?!.*\d)/,String(value))};});}
 export function effectiveFoes(balance:Balance):FoeDefinition[]{return FOES.map(f=>{const b=balance.foes[f.id]!,a=b.abilities;let description=f.description;
   if(b.strength!==null)description=description.replace(/^\s*"[^"]+"/,m=>m.replace(/\d+(?!.*\d)/,String(b.strength)));
+  if(a.absorption!==undefined)description=description.replace(/Адсорбер: \+\d+/,`Адсорбер: +${a.absorption}`);
   if(a.armor!==undefined)description=description.replace(/(Броня:\s*Получает на\s*)\d+/,(_,p)=>p+a.armor);
   if(a.dodge!==undefined)description=description.replace(/(СамоУворот,\s*)\d+/g,(_,p)=>p+a.dodge);
   if(a.sturdy!==undefined)description=description.replace(/(снимает ему\s*)\d+/,(_,p)=>p+a.sturdy);
@@ -68,7 +70,25 @@ export function loadBalance(input:unknown):Balance {
       ...object(heroes[h.id],h.name),faces:HERO_DICE[h.id].map(f=>f.value)
     }]))};
   }
+  // Disk files can contain any subset of the 4.6B settings.
+  const foes=object(root.foes,'Противники');
+  const sphinx=object(foes.foe_24,'Сфинкс');
+  const traits=object(sphinx.abilities,'Сфинкс');
+  if(!Object.hasOwn(traits,'absorption')){
+    root={...root,foes:{...foes,foe_24:{...sphinx,abilities:{...traits,absorption:1}}}};
+  }
   if(Object.keys(root).length===3&&['revision','heroes','foes'].every(k=>Object.hasOwn(root,k)))return validateBalance({...defaultContent(),...root});
+  const effects={...object(root.effects,'Эффекты')};
+  for(const spec of WORD_ROWS){
+    const row=Object.hasOwn(effects,spec.id)?object(effects[spec.id],spec.name):{};
+    const defaults=Object.fromEntries(spec.fields.map(f=>[f.key,f.value]));
+    effects[spec.id]={...defaults,...row};
+  }
+  // Historical counts were used as a boolean, even in otherwise current files.
+  const spells=object(root.spells,'Заклинания');
+  const immortal=object(spells['spell-spellcard-305'],'Бессмертие');
+  const enabled=integer(immortal.part0,0,100,'Бессмертие')===0?0:1;
+  root={...root,effects,spells:{...spells,'spell-spellcard-305':{...immortal,part0:enabled}}};
   // Recognize exact 3.4.5 (157 cards) and B (163 cards) disk schemas.
   // Fill only the known additions; reject arbitrary missing/extra rows and invalid values.
   if(Object.hasOwn(root,'artifacts')){

@@ -502,7 +502,7 @@ export class BattleSession {
       const words=action.words;
       if(words.includes('воскрешение'))return action.value>0?this.playerIds.filter(t=>this.actor(t)&&!this.actor(t)!.alive):[];
       if(!hasSelectedWord(words)||massRecipients(words,[...this.combatants.values()])!==null)return [];
-      if(words.includes('насмешка'))return this.availableMonsters(id,true).filter(t=>!words.includes('казнь')||words.includes('удар')||this.actor(t)!.hp<=facePower(action,this.actor(id)!,this.actor(t)!,[...this.combatants.values()]));
+      if(words.includes('насмешка'))return this.availableMonsters(id,true).filter(t=>!words.includes('казнь')||words.includes('удар')||this.actor(t)!.hp<=facePower(action,this.actor(id)!,this.actor(t)!,[...this.combatants.values()],this.balance.effects));
       const attack=words.includes('удар')||words.includes('оглушение')||words.includes('казнь');
       const heavy=words.includes('тяжесть'), ranged=words.includes('дальность');
       const front=this.ownMonsters(id);
@@ -513,7 +513,7 @@ export class BattleSession {
       const allowed=heavy&&!ranged&&!unrestricted
         ?ordinary.filter(t=>front.some(c=>c.id===t)||this.neighbors(id).includes(t)||(!front.length&&t==='boss'))
         :ordinary;
-      if(words.includes('казнь')&&!words.includes('удар'))return allowed.filter(t=>{const target=this.actor(t)!;return target.hp<=facePower(action,this.actor(id)!,target,[...this.combatants.values()]);});
+      if(words.includes('казнь')&&!words.includes('удар'))return allowed.filter(t=>{const target=this.actor(t)!;return target.hp<=facePower(action,this.actor(id)!,target,[...this.combatants.values()],this.balance.effects);});
       return allowed;
     }
     const anyRange=action.label.toLocaleLowerCase('ru-RU').includes('дальность');
@@ -591,7 +591,7 @@ export class BattleSession {
       diceFaces:Object.fromEntries(this.playerIds.filter(id=>this.heroes.has(id)).map(id=>{
         const table=[...this.combatants.values()];
         return [id,this.computedFaces(id).map(face=>{
-          const bonuses=dynamicBonuses(face.words??[],this.actor(id)!,table);
+          const bonuses=dynamicBonuses(face.words??[],this.actor(id)!,table,this.balance.effects);
           if(!bonuses.length)return face;
           const detail=bonuses.map(b=>b.name+' +'+b.amount).join(', ');
           return {...face,label:face.label+' · '+detail,note:(face.note??face.label)+' · '+detail};
@@ -627,7 +627,7 @@ export class BattleSession {
       pendingAction:this.pendingAction?{...this.pendingAction,...(this.pendingAction.words?.includes('воскрешение')?{reviveCount:Math.min(this.pendingAction.value,this.playerIds.filter(t=>this.actor(t)&&!this.actor(t)!.alive).length)}:{})}:null,
       availableTargetIds,
       cleanseOptions:Object.fromEntries([...this.combatants.values()].map(c=>[c.id,this.cleanseable(c).map(e=>({key:e.kind,label:e.label,amount:e.amount}))])),
-      targetPowers:this.phase==='target'&&this.pendingAction?.words&&this.activePlayer()?Object.fromEntries([...this.combatants.values()].map(c=>[c.id,facePower(this.pendingAction!,this.actor(this.activePlayer()!)!,c,[...this.combatants.values()])])):{},
+      targetPowers:this.phase==='target'&&this.pendingAction?.words&&this.activePlayer()?Object.fromEntries([...this.combatants.values()].map(c=>[c.id,facePower(this.pendingAction!,this.actor(this.activePlayer()!)!,c,[...this.combatants.values()],this.balance.effects)])):{},
       ...scatter,
       result:this.result
     };
@@ -969,8 +969,8 @@ export class BattleSession {
         }
         switch(part.word){
           case 'strike':{
-            // Steel adds one point per current shield; preempt doubles against a full-HP target.
-            const power=(part.amount+(def.steel?actor.shield:0))*(def.preempt&&target.hp===target.maxHp?2:1);
+            const words=[...(def.steel?['сталь']:[]),...(def.preempt?['упреждение']:[])];
+            const power=facePower({kind:'strike',value:part.amount,label:def.title,words},actor,target,[],this.balance.effects);
             this.harm(target,power,def.title,{sourceId:id,strikeWord:true});break;
           }
           case 'heal':this.heal(target,part.amount,def.title,id,true);break;
@@ -991,7 +991,7 @@ export class BattleSession {
           case 'nextMana':this.nextManaBonus.set(target.id,(this.nextManaBonus.get(target.id)??0)+part.amount);break;
           case 'regeneration':this.addStatus(target,'regeneration',part.amount,id);break;
           case 'dodge':this.addTimedSpellEffect(this.spellDodges,target.id,id,part.amount);break;
-          case 'immortal':this.addTimedSpellEffect(this.immortalCharges,target.id,id,part.amount);this.log(`${target.name} получает бессмертие до следующего хода.`,'action');break;
+          case 'immortal':if(!part.amount)break;this.addTimedSpellEffect(this.immortalCharges,target.id,id,part.amount);this.log(`${target.name} получает бессмертие до следующего хода.`,'action');break;
           case 'sethp':{const before=target.hp;target.hp=Math.min(target.maxHp,part.amount);if(before!==target.hp)this.relicAtTwo(target);break;}
           case 'revive':if(deadBefore.has(target.id)){target.alive=true;target.hp=target.maxHp;target.effects=[];this.log(`${target.name} возвращается к жизни с полным здоровьем (${target.hp} HP).`,'action',{type:'heal',targetId:target.id});}break;
           case 'extraTurn':this.remainingExtraTurns.set(target.id,(this.remainingExtraTurns.get(target.id)??0)+part.amount);break;
@@ -1472,8 +1472,8 @@ export class BattleSession {
     const source=this.actor(id)!;
     const table=[...this.combatants.values()];
     const words=new Set(pending.words??[]);
-    const actions=targets.map(target=>({target,value:facePower(pending,source,target,table),stun:target.hp<=source.hp}));
-    const ownPower=actions.length===1?actions[0]!.value:facePower(pending,source,source,table);
+    const actions=targets.map(target=>({target,value:facePower(pending,source,target,table,this.balance.effects),stun:target.hp<=source.hp}));
+    const ownPower=actions.length===1?actions[0]!.value:facePower(pending,source,source,table,this.balance.effects);
     for(const {target,value} of actions)if(words.has('очищение'))this.cleanseSelected(target,value,cleanMap[target.id],name,true);
     // Stun compares HP before any mutation, including a simultaneous strike.
     for(const action of actions)if(words.has('оглушение')&&action.stun)this.addStatus(action.target,'stun',1,id);
@@ -1675,7 +1675,7 @@ export class BattleSession {
     }
   }
   private absorptionBonus(def:FoeDefinition){
-    return /(?:^|[^\p{L}])(?:Поглощение|Адсорбер)(?:[^\p{L}]|$)/iu.test(def.description)?this.floorSpellCasts:0;
+    return /(?:^|[^\p{L}])(?:Поглощение|Адсорбер)(?:[^\p{L}]|$)/iu.test(def.description)?this.floorSpellCasts*(def.abilities?.absorption??1):0;
   }
   private attackByEnemy(enemy:CombatantSnapshot,target:CombatantSnapshot,selectedScatter?:readonly string[]){
     const def=this.foeDefinitions.get(enemy.id);
