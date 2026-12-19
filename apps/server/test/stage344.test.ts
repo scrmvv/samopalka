@@ -102,8 +102,11 @@ test('3.4.4: strangers cannot cast another player spells through Socket.IO room 
   m.chooseHero('h','adept');m.chooseHero('g','warrior');
   m.setReady('h',true);m.setReady('g',true);m.start('h');
   m.debugAction('h','debug:stat',{id:playerId,field:'mana',value:2});
-  assert.throws(()=>m.castSpell('g','hero-adept-shield2',playerId),/ход другого/);
-  m.castSpell('h','hero-adept-shield2',playerId);
+  const view=m.snapshot(code)!;
+  const tokens={...m.forSocket(view,'g').game!.useTokens,...m.forSocket(view,'h').game!.useTokens};
+  const guest=Object.keys(tokens).find(id=>id!==playerId)!;
+  assert.throws(()=>m.castSpell('g',tokens[guest],'hero-adept-shield2',playerId),/ход другого/);
+  m.castSpell('h',tokens[playerId],'hero-adept-shield2',playerId);
   assert.equal(m.snapshot(code)!.game!.combatants.find(x=>x.id===playerId)!.shield,2);
 });
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { io } from 'socket.io-client';
 import { HEROES, type Ack, type HeroId, type RoomSnapshot } from '@samopalka/shared';
@@ -47,6 +47,8 @@ function App() {
   const [newName, setNewName] = useState('Путь проклятых');
   const [newSlots, setNewSlots] = useState(5);
   const [busy, setBusy] = useState(false);
+  const inFlight=useRef<symbol|null>(null);
+  const latestRoom=useRef<RoomSnapshot|null>(null);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
   const [net, setNet] = useState<NetworkInfo | null>(null);
@@ -84,8 +86,8 @@ function App() {
         });
       }
     }
-    function disconnected() { setOnline(false);setBusy(false); }
-    function received(snapshot: RoomSnapshot) { setRoom(snapshot); }
+    function disconnected() { inFlight.current=null;latestRoom.current=null;setOnline(false);setBusy(false); }
+    function received(snapshot: RoomSnapshot) { latestRoom.current=snapshot;setRoom(snapshot); }
     function closed() { storage.remove('room'); setRoom(null); setPlayerId(''); setError('Комната закрыта.'); }
     function kicked(reason: string) {
       storage.remove('room');setRoom(null);setPlayerId('');
@@ -127,17 +129,28 @@ function App() {
   }, [radminIp, net, room]);
 
   async function act<T>(event: string, data: unknown, onSuccess?: (data: T) => void) {
-    if (!online || busy) return;
+    if (!online || !SOCKET.connected || busy || inFlight.current) return;
+    const request=Symbol();
+    inFlight.current=request;
     setBusy(true); setError('');
     try {
+      if(event==='game:cast-spell'||event==='game:use-artifact'){
+        const payload=typeof data==='string'?{instanceId:data}:data as object;
+        // Never attach the token of a newer turn to an action from a stale render.
+        const useToken=room?.game?.useTokens?.[playerId];
+        if(!useToken||useToken!==latestRoom.current?.game?.useTokens?.[playerId])return;
+        data={...payload,useToken};
+      }
       const res = await call<T>(event, data);
+      if(inFlight.current!==request)return;
       if (res.ok) onSuccess?.(res.data);
       else setError(res.error);
-    } finally { setBusy(false); }
+    } finally { if(inFlight.current===request){inFlight.current=null;setBusy(false);} }
   }
   function saveNickname(value: string) { setNickname(value); storage.set('nickname', value); }
   function rememberSession(data: SessionResponse) {
     storage.set('room', data.room.code);
+    latestRoom.current=data.room;
     setPlayerId(data.playerId); setRoom(data.room);
     setSettingsOpen(false);
     window.history.replaceState({}, '', '/');

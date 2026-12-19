@@ -16,6 +16,7 @@ type Participant = {
   ready: boolean;
   socketId: string | null;
   disconnectedAt: number | null;
+  useToken?: string;
 };
 type Room = {
   code: string;
@@ -26,6 +27,7 @@ type Room = {
   players: Participant[];
   updatedAt: number;
   game?: BattleSession;
+  useContext?: string;
 };
 
 export class RoomError extends Error {}
@@ -85,8 +87,20 @@ export class RoomManager {
   refreshLobbyBalance(){for(const room of this.rooms.values())if(room.status==='lobby')this.touch(room);}
 
   private touch(room: Room) {
+    const context=room.game?.useContext();
+    if(context!==room.useContext){
+      room.useContext=context;
+      for(const p of room.players)p.useToken=context?randomUUID():undefined;
+    }
     room.updatedAt = this.clock();
     this.notify(room.code);
+  }
+
+  // Only the socket currently bound to a participant receives its command token.
+  forSocket(view:RoomSnapshot,socketId:string):RoomSnapshot {
+    const p=this.rooms.get(view.code)?.players.find(player=>player.socketId===socketId);
+    if(!view.game||!p?.useToken)return view;
+    return {...view,game:{...view.game,useTokens:{[p.id]:p.useToken}}};
   }
 
   snapshot(code: string): RoomSnapshot | null {
@@ -140,6 +154,7 @@ export class RoomManager {
       if (oldSocketId) this.sockets.delete(oldSocketId);
       player.socketId = socketId;
       player.disconnectedAt = null;
+      if(room.game)player.useToken=randomUUID();
       room.game?.reconnected(player.id);
     } else {
       this.requireLobby(room);
@@ -220,6 +235,7 @@ export class RoomManager {
       throw new RoomError('Все игроки должны выбрать героя, быть в сети и нажать «Готов».');
     }
     room.status = 'started';
+
     room.game = new BattleSession(room.players.map(p => ({ id: p.id, heroId: p.heroId!, nickname:p.nickname })), this.clock, undefined, this.pickIndex, undefined, this.getBalance());
     this.touch(room);
     return room.code;
@@ -285,10 +301,18 @@ export class RoomManager {
     this.touch(room);return room.code;
   }
 
-  castSpell(socketId:string,spellId:unknown,targetId?:unknown,free=false,cleanseSelections?:unknown,scatterIds?:unknown){
+  // One outstanding command per participant. Rotate after success, on a
+  // change of play context and on reconnect.
+  private applyUse(socketId:string,token:unknown,apply:(game:BattleSession,id:string)=>void){
     const {room,player,game}=this.battleMember(socketId);
-    try {game.castSpell(player.id,spellId,targetId,free,cleanseSelections,scatterIds);} catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
+    if(!player.useToken||token!==player.useToken)throw new RoomError('Команда устарела или уже выполнена.');
+    try {apply(game,player.id);} catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
+    player.useToken=randomUUID();
     this.touch(room);return room.code;
+  }
+
+  castSpell(socketId:string,token:unknown,spellId:unknown,targetId?:unknown,free=false,cleanseSelections?:unknown,scatterIds?:unknown){
+    return this.applyUse(socketId,token,(game,id)=>game.castSpell(id,spellId,targetId,free,cleanseSelections,scatterIds));
   }
 
   rollCamp(socketId:string){
@@ -307,10 +331,8 @@ export class RoomManager {
     try {game.claimReward(player.id,choice,faceIndex);}catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
     this.touch(room);return room.code;
   }
-  useArtifact(socketId:string,instanceId:unknown){
-    const {room,player,game}=this.battleMember(socketId);
-    try {game.useArtifact(player.id,instanceId);}catch(e){if(e instanceof BattleError)throw new RoomError(e.message);throw e;}
-    this.touch(room);return room.code;
+  useArtifact(socketId:string,token:unknown,input:unknown){
+    return this.applyUse(socketId,token,(game,id)=>game.useArtifact(id,input));
   }
 
   nextFloor(socketId: string) {
@@ -382,7 +404,7 @@ export class RoomManager {
   cleanupDisconnected() {
     for (const room of [...this.rooms.values()]) {
       if (room.game) {
-        const before = room.game.snapshot().activePlayerId + ':' + room.game.snapshot().events.at(-1)?.id;
+        const before=room.game.snapshot().events.at(-1)?.id;
         const kicks = room.game.tick(
           id => Boolean(room.players.find(p => p.id === id)?.socketId),
           id => room.players.find(p => p.id === id)?.nickname ?? 'Игрок'
@@ -394,7 +416,7 @@ export class RoomManager {
             this.remove(room, player);
           }
         }
-        if (room.game.snapshot().activePlayerId + ':' + room.game.snapshot().events.at(-1)?.id !== before) this.touch(room);
+        if (room.game.useContext()!==room.useContext||room.game.snapshot().events.at(-1)?.id!==before) this.touch(room);
       }
       for (const player of [...room.players]) {
         if (player.socketId === null && player.disconnectedAt !== null && this.clock() - player.disconnectedAt >= RECONNECT_MS) {
