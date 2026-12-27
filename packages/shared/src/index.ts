@@ -146,3 +146,5 @@ export type BattleSnapshot = ScatterOptions & {
   cleanseOptions?: Record<string,{key:string;label:string;amount:number}[]>;
   result: null | { reason: 'six_floors' | 'last_survivor' | 'party_wiped'; winnerIds: string[] };
 };
+
+export * from './faceWordRegistry.js';
